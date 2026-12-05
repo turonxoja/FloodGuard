@@ -359,6 +359,38 @@ export class FloodMap extends EventTarget {
       const marker = new maplibregl.Marker({ element: node, anchor: 'top', offset: [0, 6] }).setLngLat(p.coordinates);
       this.markers.set(id, marker);
     }
+    // Declutter: in the dense NE cluster badges overlap at overview zooms. Keep the best-ranked
+    // badge of each overlapping group (plus the selected/hovered one) and hide the rest.
+    const schedule = () => {
+      if (this._declutterRaf) return;
+      this._declutterRaf = requestAnimationFrame(() => { this._declutterRaf = null; this._declutter(); });
+    };
+    this.map.on('move', schedule);
+    this.map.on('resize', schedule);
+    this.map.on('idle', schedule);
+    this._scheduleDeclutter = schedule;
+  }
+
+  _declutter() {
+    if (!this.state.visible.priority || !this.markers.size) return;
+    const MIN = 22; // px between badge centres (badges are 24 px)
+    const kept = [];
+    const order = [...this.priorityById.entries()].sort((a, b) => {
+      const pin = (id) => (id === this.selectedId || id === this.hoverId ? 0 : 1);
+      return pin(a[0]) - pin(b[0]) || a[1]._rank - b[1]._rank;
+    });
+    for (const [id, p] of order) {
+      const node = this.markers.get(id)?.getElement();
+      if (!node) continue;
+      // Use the badge's real screen box: map.project() ignores terrain height in 3D.
+      const r = node.firstChild.getBoundingClientRect();
+      const pt = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const pinned = id === this.selectedId || id === this.hoverId;
+      const clash = kept.some((q) => Math.abs(q.x - pt.x) < MIN && Math.abs(q.y - pt.y) < MIN);
+      const show = pinned || !clash;
+      node.classList.toggle('is-hidden', !show);
+      if (show) kept.push(pt);
+    }
   }
 
   /* ------------------------------------------------------------------ visibility */
@@ -428,6 +460,7 @@ export class FloodMap extends EventTarget {
     for (const mk of this.markers.values()) {
       if (on) mk.addTo(this.map); else mk.remove();
     }
+    if (on) this._scheduleDeclutter?.();
   }
 
   /** Crossfade pre -> post radar (t in 0..1). Post is drawn above pre with opacity t. */
@@ -452,6 +485,7 @@ export class FloodMap extends EventTarget {
       this._fs('prio-cols', id, { hover: true });
       this.markers.get(id)?.getElement().firstChild.classList.add('is-hover');
     }
+    this._scheduleDeclutter?.();
   }
 
   setPrioritySelected(id) {
@@ -466,6 +500,7 @@ export class FloodMap extends EventTarget {
       this._fs('prio-halo', id, { selected: true });
       this.markers.get(id)?.getElement().firstChild.classList.add('is-selected');
     }
+    this._scheduleDeclutter?.();
   }
 
   /** Dim all validation points except those of one category (null = reset). */

@@ -241,7 +241,7 @@ export function renderImpact(data, fm) {
     tile({ key: 'road-all', label: 'All mapped roads', value: k.all_roads_km, unit: 'km', digits: 1, color: COLORS.roadExposedOther, foot: 'all classes', indicative: ind.roads !== false, layer: 'exposed_roads' }),
   ));
   pane.append(el('div', { class: 'note note-warn' }, icon('info'),
-    el('span', {}, el('strong', {}, 'Potentially exposed ≠ damage. '), `Inside the ${fmtDate(ev.post_date, true) || ''} footprint only: not damage, road closure or people affected. Road totals are indicative because OSM postdates 2020.`)));
+    el('span', {}, el('strong', {}, 'Potentially exposed does not mean damaged. '), `Inside the ${fmtDate(ev.post_date, true) || ''} footprint only: not damage, road closure or people affected. Road totals are indicative because OSM postdates 2020.`)));
 
   // Context shares
   const aoiHa = aoiHectares(data);
@@ -461,7 +461,7 @@ export function renderValidation(data, fm, { onHighlight } = {}) {
   })));
   pane.append(table);
   pane.append(el('div', { class: `vtotal${sum !== total ? ' is-bad' : ''}` }, el('span', {}, 'Total (mutually exclusive)'),
-    el('b', {}, sum === total ? `${sum}` : `${sum} ≠ ${total}`)));
+    el('b', {}, sum === total ? `${sum}` : `${sum} of ${total}`)));
   pane.append(chipsHost);
 
   const agree = (Number(counts.correct_flood) || 0) + (Number(counts.correct_non_flood) || 0);
@@ -470,6 +470,28 @@ export function renderValidation(data, fm, { onHighlight } = {}) {
     pane.append(el('div', { class: 'note' }, icon('info'), el('span', {},
       `In this sample, `, el('strong', {}, `${agree} of ${decided}`), ` points with a clear reference label agree with the map (${Number(counts.uncertain) || 0} uncertain points excluded).`)));
   }
+  // Error analysis: show each missed point with its SAR evidence, so judges see why it failed.
+  const missed = feats.filter((f) => f.properties?.category === 'Missed flooding');
+  if (missed.length) {
+    const sec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, `Why ${missed.length} flooded point${missed.length > 1 ? 's were' : ' was'} missed`));
+    const sgn = (v) => (Number.isFinite(Number(v)) ? `${Number(v) > 0 ? '+' : ''}${fmt(Number(v), 1)}` : '–');
+    for (const f of missed) {
+      const p = f.properties;
+      const up = Number(p.d_vv) > 0 || Number(p.d_vh) > 0;
+      sec.append(el('button', { class: 'miss', type: 'button', title: `Fly to ${p.point_id}`, onclick: () => fm.flyToValidationPoint(p.point_id) },
+        el('span', { class: 'miss-head' }, el('b', {}, p.point_id), el('span', { class: `miss-tag${up ? ' is-up' : ''}` }, up ? 'backscatter rose' : 'weak signal')),
+        el('span', { class: 'miss-vals' },
+          el('span', {}, 'post VV ', el('b', {}, `${fmt(Number(p.post_vv), 1)} dB`)),
+          el('span', {}, 'ΔVV ', el('b', {}, sgn(p.d_vv))),
+          el('span', {}, 'ΔVH ', el('b', {}, sgn(p.d_vh)))),
+        el('span', { class: 'miss-note' }, up
+          ? 'Water under crops or next to walls reflects radar back (double bounce), so the signal rises. A decrease-only rule cannot see it.'
+          : 'Change is too small for the thresholds: shallow water, a mixed pixel or the flood edge.')));
+    }
+    sec.append(el('p', { class: 'miss-foot' }, 'Sentinel-2 MNDWI turned positive at all of them, so they are real misses, not label errors. A rise-in-backscatter rule for cropland is the next step.'));
+    pane.append(sec);
+  }
+
   pane.append(el('div', { class: 'note note-warn' }, icon('info'), el('span', {},
     el('strong', {}, 'Sample counts describe the checked sample only, '), 'not area-wide accuracy. "Uncertain" = reference label uncertain (wet fields, mixed pixels).')));
 }
@@ -563,6 +585,19 @@ export function renderAbout(data, { version } = {}) {
       src('Terrain', 'Mapterhorn elevation tiles (open DEM sources), shown with vertical exaggeration.', 'https://mapterhorn.com/attribution'),
       src('Software', `MapLibre GL JS ${version || ''} (BSD-3-Clause), Inter typeface (SIL OFL).`),
     )));
+
+  const REPO = 'https://github.com/turonxoja/FloodGuard/blob/main/outputs/';
+  const dl = (file, what) => el('li', {}, el('a', { href: REPO + file, target: '_blank', rel: 'noopener' }, file), ` ${what}`);
+  pane.append(el('div', { class: 'section' }, el('div', { class: 'section-title' }, 'Download the results (outputs/)'),
+    el('ul', { class: 'sources downloads' },
+      dl('summary_metrics.csv', 'the four headline numbers'),
+      dl('exposed_roads_by_class.csv', 'road km by OSM class'),
+      dl('validation_results.csv', 'all 36 validation points and their category'),
+      dl('priority_locations.csv', 'ranked locations with lat / lon'),
+      dl('new_flood_extent.gpkg', 'flood polygons, EPSG:32642'),
+      dl('exposed_roads.gpkg', 'clipped road segments'),
+      dl('exposed_cropland.tif', 'exposed cropland raster'),
+      dl('method_params.json', 'every threshold used'))));
 
   pane.append(el('div', { class: 'section' }, el('div', { class: 'section-title' }, 'Keyboard'),
     el('div', { class: 'kbd' },
