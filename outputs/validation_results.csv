@@ -1,0 +1,37 @@
+point_id,suggested_label,model_output,category
+VAL-01,flooded,flooded,Correctly detected flooding
+VAL-02,flooded,flooded,Correctly detected flooding
+VAL-03,flooded,flooded,Correctly detected flooding
+VAL-04,flooded,non_flooded,Missed flooding
+VAL-05,flooded,flooded,Correctly detected flooding
+VAL-06,flooded,non_flooded,Missed flooding
+VAL-07,flooded,non_flooded,Missed flooding
+VAL-08,flooded,flooded,Correctly detected flooding
+VAL-09,flooded,flooded,Correctly detected flooding
+VAL-10,flooded,flooded,Correctly detected flooding
+VAL-11,flooded,flooded,Correctly detected flooding
+VAL-12,flooded,flooded,Correctly detected flooding
+VAL-13,flooded,flooded,Correctly detected flooding
+VAL-14,flooded,flooded,Correctly detected flooding
+VAL-15,non_flooded,non_flooded,Correctly non-flooded
+VAL-16,non_flooded,non_flooded,Correctly non-flooded
+VAL-17,non_flooded,non_flooded,Correctly non-flooded
+VAL-18,non_flooded,non_flooded,Correctly non-flooded
+VAL-19,non_flooded,non_flooded,Correctly non-flooded
+VAL-20,non_flooded,non_flooded,Correctly non-flooded
+VAL-21,non_flooded,non_flooded,Correctly non-flooded
+VAL-22,non_flooded,non_flooded,Correctly non-flooded
+VAL-23,non_flooded,non_flooded,Correctly non-flooded
+VAL-24,non_flooded,non_flooded,Correctly non-flooded
+VAL-25,non_flooded,non_flooded,Correctly non-flooded
+VAL-26,non_flooded,non_flooded,Correctly non-flooded
+VAL-27,non_flooded,non_flooded,Correctly non-flooded
+VAL-28,non_flooded,non_flooded,Correctly non-flooded
+VAL-29,uncertain,non_flooded,Uncertain cases
+VAL-30,uncertain,non_flooded,Uncertain cases
+VAL-31,uncertain,non_flooded,Uncertain cases
+VAL-32,uncertain,non_flooded,Uncertain cases
+VAL-33,uncertain,non_flooded,Uncertain cases
+VAL-34,uncertain,non_flooded,Uncertain cases
+VAL-35,uncertain,non_flooded,Uncertain cases
+VAL-36,uncertain,non_flooded,Uncertain cases

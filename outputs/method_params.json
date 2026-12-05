@@ -1,0 +1,221 @@
+{
+  "generated_at": "2026-12-05T10:09:08+00:00",
+  "module": "src/flood_detection.py",
+  "tuning_set": "05_validation/dev_examples.gpkg (10 points). The validation set is never read.",
+  "inputs": {
+    "pre": "S1A_IW_GRDH_1SDV_20200423T012955_20200423T013020_032248_03BAF3_rtc",
+    "post": "S1A_IW_GRDH_1SDV_20200505T012956_20200505T013021_032423_03C11E_rtc",
+    "pre_date": "2020-04-23",
+    "post_date": "2020-05-05",
+    "breach_date": "2020-05-01",
+    "sar_product": "Sentinel-1A IW GRD, RTC gamma0 in dB, rel. orbit 151 descending"
+  },
+  "rule": "flood = (post_VV_f < T_water) AND ((post_VV_f - pre_VV_f) < T_diff OR (post_VH_f - pre_VH_f) < T_diff_vh) AND permanent_water != 1 AND NOT reservoir_interior AND inside AOI; then remove 8-connected patches smaller than min_patch_px. _f = 5x5 median-filtered dB; differences are signed (post - pre), never abs().",
+  "t_water_db": -12.29,
+  "otsu_db": -12.29,
+  "t_diff_db": -3.0,
+  "t_diff_vh_db": -3.0,
+  "speckle_window_px": 5,
+  "min_patch_px": 10,
+  "flood_area_ha": 13467.1,
+  "parameters": {
+    "speckle_filter": {
+      "value": "median 5x5",
+      "domain": "dB (identical to linear power because the median is a rank filter)",
+      "rationale": "The pack is unfiltered; a 5x5 median separated land and water as well as a 5x5 Lee filter (Otsu effectiveness 0.712 vs 0.7) with no ENL assumption, keeps field edges sharp and is robust to bright point targets.",
+      "comparison_post_vv": {
+        "none": {
+          "otsu_threshold_db": -11.79,
+          "otsu_effectiveness": 0.668,
+          "water_core_std_db": 2.18
+        },
+        "median_5x5": {
+          "otsu_threshold_db": -12.29,
+          "otsu_effectiveness": 0.712,
+          "water_core_std_db": 1.5,
+          "runtime_s_four_bands_threaded": 5.09
+        },
+        "lee_5x5": {
+          "otsu_threshold_db": -12.08,
+          "otsu_effectiveness": 0.7,
+          "water_core_std_db": 1.58,
+          "enl_used": 7.67,
+          "runtime_s_one_band": 1.02
+        }
+      }
+    },
+    "t_water_db": {
+      "value": -12.29,
+      "unit": "dB (post VV, filtered)",
+      "method": "Otsu (skimage.filters.threshold_otsu, 512 bins) inside the AOI excluding permanent water",
+      "otsu_value_db": -12.29,
+      "otsu_effectiveness": 0.712,
+      "dev_check": "flooded dev points with SAR signal have post VV -19.3 to -16.6 dB, non-flooded -8.3 to -6.7 dB; the Otsu value sits inside this gap",
+      "rationale": "Data-driven, reproducible split of the bimodal post-event histogram; it falls in the 8 dB gap between flooded and non-flooded dev points, so no manual adjustment was needed."
+    },
+    "t_diff_db": {
+      "value": -3.0,
+      "unit": "dB (post VV - pre VV, filtered, signed)",
+      "rationale": "-3 dB (backscatter power halved) is the common literature default for SAR flood change detection; it is about 2 robust standard deviations of the filtered VV difference over stable built-up pixels (1.57 dB) and all dev points agree with it."
+    },
+    "t_diff_vh_db": {
+      "value": -3.0,
+      "unit": "dB (post VH - pre VH, filtered, signed)",
+      "rationale": "Same physical meaning as for VV; VH rescues flooded fields whose VV drop is small because the pre-event field was already dark (DEV-01)."
+    },
+    "change_combination": {
+      "value": "OR (VV decrease or VH decrease), both directional",
+      "rationale": "Dev agreement per variant: vv 8/9, vh 8/9, or 8/9, and 8/9, post_only 8/9; the 10 points cannot separate the variants, so the choice is physical: OR gives the largest worst-case change margin on the detected flooded dev points (2.93 dB vs 0.45 VV-only and 0.69 VH-only) because DEV-01 relies on VH and DEV-05 on VV; the change test removes 3,551 ha that was already dark before the breach.",
+      "variants": {
+        "vv": {
+          "flood_ha": 12759.1,
+          "dev_agree": "8/9",
+          "dev_disagree": [
+            "DEV-02"
+          ],
+          "min_change_margin_db_detected_flooded_dev": 0.45
+        },
+        "vh": {
+          "flood_ha": 10222.4,
+          "dev_agree": "8/9",
+          "dev_disagree": [
+            "DEV-02"
+          ],
+          "min_change_margin_db_detected_flooded_dev": 0.69
+        },
+        "or": {
+          "flood_ha": 13467.1,
+          "dev_agree": "8/9",
+          "dev_disagree": [
+            "DEV-02"
+          ],
+          "min_change_margin_db_detected_flooded_dev": 2.93
+        },
+        "and": {
+          "flood_ha": 9516.5,
+          "dev_agree": "8/9",
+          "dev_disagree": [
+            "DEV-02"
+          ],
+          "min_change_margin_db_detected_flooded_dev": 0.45
+        },
+        "post_only": {
+          "flood_ha": 17018.0,
+          "dev_agree": "8/9",
+          "dev_disagree": [
+            "DEV-02"
+          ],
+          "min_change_margin_db_detected_flooded_dev": null
+        }
+      }
+    },
+    "permanent_water_exclusion": {
+      "value": "permanent_water_mask == 1, plus the filled interior of the Sardoba reservoir",
+      "rationale": "Required by the brief; the reservoir interior also covers shoals/islands exposed by drawdown that the mask leaves as holes."
+    },
+    "min_patch_px": {
+      "value": 10,
+      "unit": "pixels, 8-connected",
+      "area_ha": 0.1,
+      "removed_ha": 93.5,
+      "rationale": "0.1 ha is below the native IW GRD resolution footprint (about 20 x 22 m) plus the 5x5 filter support, so smaller patches are speckle remnants, not mappable floods."
+    },
+    "morphology": {
+      "value": "none (no opening, no hole filling)",
+      "rationale": "The median filter already suppresses speckle; opening would erase narrow flooded strips along roads and canals, and hole filling would add pixels that do not satisfy the directional rule."
+    },
+    "confidence": {
+      "value": {
+        "low": "margin_w < 1 dB or margin_c < 1 dB or within 20 m of WorldCover 10/50",
+        "high": "not low, post VV <= T_water - 3 dB and both VV and VH decreased",
+        "medium": "every other flood pixel"
+      },
+      "definitions": {
+        "margin_w": "T_water - post_VV",
+        "margin_c": "max(T_diff - dVV, T_diff_vh - dVH)"
+      },
+      "rationale": "Pixels close to a threshold or next to buildings/trees (double bounce, canopy) are the most likely errors; deep, dual-polarisation decreases are the clearest open-water signature."
+    }
+  },
+  "results": {
+    "flood_area_ha": 13467.1,
+    "flood_share_of_aoi_pct": 15.37,
+    "aoi_ha": 87612.5,
+    "n_polygons": 2035,
+    "largest_polygon_ha": 8843.2,
+    "confidence_ha": {
+      "low": 1970.3,
+      "medium": 3112.5,
+      "high": 8384.2
+    },
+    "flood_on_cropland_ha": 7368.3,
+    "pixel_area_m2": 100.0,
+    "pixel_size_m": 10.0,
+    "dev_agreement": {
+      "agree": 8,
+      "of": 9,
+      "disagree": [
+        "DEV-02"
+      ]
+    }
+  },
+  "drawdown_check": {
+    "reservoir_definition": "largest connected permanent-water body in the AOI (Sardoba reservoir)",
+    "reservoir_interior_holes_ha": 19.61,
+    "inside_reservoir": {
+      "area_ha": 1371.9,
+      "d_vv_median_db": 2.16,
+      "d_vv_p5_db": -0.98,
+      "d_vv_p95_db": 6.4,
+      "share_increase_gt_3db": 0.348,
+      "share_decrease_lt_minus3db": 0.002,
+      "flood_ha": 0.0
+    },
+    "reservoir_ring_0_300m": {
+      "area_ha": 469.6,
+      "d_vv_median_db": 2.39,
+      "d_vv_p5_db": -1.03,
+      "d_vv_p95_db": 8.11,
+      "share_increase_gt_3db": 0.384,
+      "share_decrease_lt_minus3db": 0.015,
+      "flood_ha": 9.7
+    },
+    "all_permanent_water_ring_0_300m": {
+      "area_ha": 4047.8,
+      "d_vv_median_db": -0.18,
+      "d_vv_p5_db": -8.88,
+      "d_vv_p95_db": 4.93,
+      "share_increase_gt_3db": 0.183,
+      "share_decrease_lt_minus3db": 0.363,
+      "flood_ha": 1463.8
+    },
+    "flood_px_inside_permanent_water": 0,
+    "flood_px_with_no_decrease": 0,
+    "abs_rule_counterfactual_ha_reservoir_and_ring": 492.5,
+    "increase_only_pixels_rejected_by_directional_rule_ha_reservoir_and_ring": 472.4,
+    "candidates_removed_by_permanent_water_mask_ha": 342.1
+  },
+  "limitations": [
+    "Flooded fields without a SAR water signal (DEV-02: shallow water, flooded vegetation or water that receded before 5 May) are missed; the rule maps open, smooth water only.",
+    "Wet, freshly irrigated fields in May can be dark and darker than on 23 April; they may appear as flood. Pixels within 1 dB of a threshold are marked low confidence.",
+    "Flooded settlements and tree cover can brighten (double bounce) instead of darkening; they are under-mapped, and flood pixels within 20 m of WorldCover built-up/tree cover are low confidence.",
+    "The map shows 5 May 2020 (4 days after the breach), not the peak extent.",
+    "The WorldCover 2020 water class is an annual composite and may include some flood-affected ponds; 342 ha of candidates inside the permanent-water mask are excluded conservatively.",
+    "T_water from Otsu (-12.29 dB) is more permissive than typical open-water values (-15 to -18 dB); dark-but-not-open-water pixels are graded medium/low and the sensitivity table shows the area under stricter thresholds.",
+    "No DEM/HAND layer is in the data pack, so no terrain-based false-alarm filter is applied."
+  ],
+  "outputs": {
+    "flood_mask": "/home/muhammadqodir/Projects/FloodGuard/outputs/intermediate/flood_mask.tif",
+    "flood_confidence": "/home/muhammadqodir/Projects/FloodGuard/outputs/intermediate/flood_confidence.tif",
+    "new_flood_extent": "/home/muhammadqodir/Projects/FloodGuard/outputs/new_flood_extent.gpkg",
+    "dev_check": "/home/muhammadqodir/Projects/FloodGuard/outputs/dev_check.csv",
+    "filtered_sar": [
+      "/home/muhammadqodir/Projects/FloodGuard/outputs/intermediate/filtered_pre_vv_db.tif",
+      "/home/muhammadqodir/Projects/FloodGuard/outputs/intermediate/filtered_post_vv_db.tif",
+      "/home/muhammadqodir/Projects/FloodGuard/outputs/intermediate/filtered_pre_vh_db.tif",
+      "/home/muhammadqodir/Projects/FloodGuard/outputs/intermediate/filtered_post_vh_db.tif"
+    ],
+    "raster_encoding": "uint8; mask 0/1, confidence 0-3; 255 = outside AOI or SAR no data"
+  },
+  "runtime_s": 20.3
+}

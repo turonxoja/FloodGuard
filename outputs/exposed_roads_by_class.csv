@@ -1,0 +1,16 @@
+highway,is_drivable,exposed_km
+track,False,53.422
+unclassified,True,28.982
+trunk,True,8.122
+residential,True,7.377
+service,False,6.869
+secondary,True,3.133
+living_street,True,0.921
+tertiary,True,0.472
+path,False,0.431
+primary,True,0.064
+trunk_link,True,0.049
+footway,False,0.02
+construction,False,0.0
+primary_link,True,0.0
+secondary_link,True,0.0

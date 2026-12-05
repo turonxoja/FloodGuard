@@ -1,0 +1,6 @@
+category,reference_condition,model_output_rule,count,example_ids,note
+Correctly detected flooding,flooded,flooded,11,VAL-01;VAL-02;VAL-03;VAL-05;VAL-08;VAL-09,"median post VV -17.3 dB, dVV -7.3; single-pixel sampling of the flood mask; sample counts only, not area-wide accuracy"
+False positives,non_flooded,flooded,0,,"none in this sample; single-pixel sampling of the flood mask; sample counts only, not area-wide accuracy"
+Missed flooding,flooded,non_flooded,3,VAL-04;VAL-06;VAL-07,"2 of 3 show no SAR water signal (flooded vegetation, shallow water or recession between S2 4 May and S1 5 May), 2 of them with a backscatter increase (possible double-bounce); median post VV -8.7 dB; single-pixel sampling of the flood mask; sample counts only, not area-wide accuracy"
+Correctly non-flooded,non_flooded,non_flooded,14,VAL-15;VAL-16;VAL-17;VAL-18;VAL-19;VAL-20,"median post VV -8.8 dB, dVV +1.2; single-pixel sampling of the flood mask; sample counts only, not area-wide accuracy"
+Uncertain cases,uncertain,flooded or non_flooded (not scored),8,VAL-29;VAL-30;VAL-31;VAL-32;VAL-33;VAL-34,"suggested_label == uncertain (ambiguous S2 MNDWI); model said flooded at 0 of 8; not scored; single-pixel sampling of the flood mask; sample counts only, not area-wide accuracy"

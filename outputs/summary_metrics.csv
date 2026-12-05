@@ -1,0 +1,10 @@
+metric,value,unit,notes
+likely_newly_flooded_area,13467.1,ha,"Exclude permanent_water_mask == 1 and Sardoba Reservoir drawdown; Sentinel-1 2020-05-05 snapshot (4 days after breach, not the peak)"
+potentially_exposed_cropland,7368.3,ha,Intersect flood mask with cropland_mask_2020.tif; WorldCover 2020 (event year); potentially exposed only
+potentially_exposed_drivable_roads,49.12,km,"osm_roads.gpkg where is_drivable == True (label indicative); geometry clipped to flood polygons, EPSG:32642; INDICATIVE: OSM geometry postdates May 2020"
+potentially_exposed_all_roads,109.86,km,"All highway classes in osm_roads.gpkg (label indicative); geometry clipped to flood polygons, EPSG:32642; INDICATIVE: OSM geometry postdates May 2020"
+diag_correctly_detected_flooding,11,count,Reference=flooded / Map=flooded (from 36 validation points)
+diag_false_positives,0,count,Reference=non_flooded / Map=flooded
+diag_missed_flooding,3,count,Reference=flooded / Map=non_flooded
+diag_correctly_non_flooded,14,count,Reference=non_flooded / Map=non_flooded
+diag_uncertain_cases,8,count,Reference=uncertain or ambiguous

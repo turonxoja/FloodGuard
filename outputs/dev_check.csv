@@ -1,0 +1,11 @@
+point_id,label,pre_vv,post_vv,d_vv,pre_vh,post_vh,d_vh,model_output,agrees,confidence,dist_to_flood_m,note
+DEV-01,flooded,-14.04,-17.49,-3.45,-16.58,-22.51,-5.93,flooded,yes,3,0.0,Dark at post date and clear decrease.
+DEV-02,flooded,-11.43,-10.32,1.11,-19.59,-20.28,-0.69,non_flooded,no,0,22.0,"No SAR water signal (post VV above T_water, no decrease); 22 m from the nearest mapped flood patch, so likely a flood margin with shallow water, flooded vegetation or recession before 5 May. Documented limitation; thresholds not changed."
+DEV-03,flooded,-11.18,-16.65,-5.47,-18.22,-24.72,-6.5,flooded,yes,3,0.0,Dark at post date and clear decrease.
+DEV-04,flooded,-12.18,-17.12,-4.94,-17.24,-24.23,-6.99,flooded,yes,3,0.0,Dark at post date and clear decrease.
+DEV-05,flooded,-11.2,-19.3,-8.1,-20.6,-24.29,-3.69,flooded,yes,3,0.0,Dark at post date and clear decrease.
+DEV-06,non_flooded,-10.99,-7.42,3.57,-17.79,-18.21,-0.42,non_flooded,yes,0,1007.0,Post VV well above T_water (land backscatter).
+DEV-07,non_flooded,-6.44,-6.73,-0.29,-15.95,-14.85,1.1,non_flooded,yes,0,81.0,Post VV well above T_water (land backscatter).
+DEV-08,non_flooded,-12.48,-7.77,4.71,-19.54,-15.56,3.98,non_flooded,yes,0,561.0,Post VV well above T_water (land backscatter).
+DEV-09,non_flooded,-12.13,-8.27,3.86,-18.57,-17.7,0.87,non_flooded,yes,0,141.0,Post VV well above T_water (land backscatter).
+DEV-10,uncertain,-9.09,-8.96,0.13,-17.33,-14.21,3.12,non_flooded,n/a,0,114.0,"Label is uncertain: reported, not scored."
