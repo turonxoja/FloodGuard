@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ===== FloodGuard project rules =====
+# Challenge data pack: NEVER commit (download instructions are in README.md).
+# Root-anchored on purpose so that docs/data/ (web layers) is still committed.
+/data/
+*.zip
+# Large intermediate rasters produced by the pipeline
+outputs/intermediate/
+# The Python template above ignores every lib/ folder; keep vendored web libraries
+!docs/lib/
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local tooling (preview server config)
+.claude/
