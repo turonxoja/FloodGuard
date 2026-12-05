@@ -20,15 +20,13 @@
 
 ## 2. Team members and roles
 
-| Name | GitHub | Role |
-|---|---|---|
-| TODO | turonxoja | TODO |
-| Muhammadqodir Mirzaboyev | Mirzaboyev-testing | TODO |
-| TODO | shaxzod2207 | TODO |
-| TODO | umarxon7887 | TODO |
-| TODO | abdullayeverkinjon7771-alt | TODO |
-
-Roles to assign: A, SAR / flood detection (`src/flood_detection.py`, `src/analysis.py`) · B, exposure and validation (`src/exposure.py`, `src/validation.py`) · C, priority locations, web export and pipeline (`src/priority.py`, `src/export_web.py`, `src/run_all.py`) · D, 3D viewer (`docs/`) · E, presenter, README and pitch (`presentation/`).
+| Name | GitHub | Role | Responsibilities |
+|---|---|---|---|
+| **Erkinjon Abdullayev** | abdullayeverkinjon7771-alt | Presenter | Pitch and Q&A lead, slides and 3-minute video, project narrative (§3), final submission |
+| **Muhammadqodir Mirzaboyev** | Mirzaboyev-testing | Developer | Pipeline architecture and integration (`src/config.py`, `src/run_all.py`), priority scoring (`src/priority.py`), web export (`src/export_web.py`), dependencies and reproducibility |
+| **Shagzodbek Shamsiyev** | shaxzod2207 | Researcher | SAR flood-detection method (`src/flood_detection.py`): change rule, Otsu and −3 dB thresholds, VV/VH choice, permanent-water and reservoir handling. Sensitivity analysis and figures (`src/analysis.py`). Data sources and limitations (§4–5). |
+| **Turonxoja Avazxonov** | turonxoja | Tester | Exposure checks (`src/exposure.py`: hectares, clipped road km, vector/raster cross-check), 36-point sample check and error analysis (`src/validation.py`), output schema checks, fresh-clone reproduction test, viewer test on the demo laptop, repository and GitHub Pages |
+| **Umarxon Abitxonov** | umarxon7887 | Designer | 3D viewer UI/UX and visual design (`docs/`), legend and colour system, method-figure style, slide and video visuals |
 
 ## 3. Project description and proposed solution
 
@@ -244,9 +242,9 @@ This project was built during the hackathon with substantial help from an AI cod
 
 | Component | AI assistance | What the team decided and verified |
 |---|---|---|
-| Pipeline code (`src/*.py`) | Drafted by AI agents working from the team's written specification (`CLAUDE.md`) | TODO: owner of each module confirms they reviewed the code and can explain it |
-| Threshold selection and analysis | AI ran the dev-point analysis, sensitivity grid and figures | Rules fixed in advance: dev points only, directional change, permanent-water exclusion, no tuning after validation |
-| 3D viewer (`docs/`) | Written by an AI agent from the team's feature and design brief | TODO: tested on the demo laptop by the viewer owner |
-| README, pitch plan | Drafted with AI from the pipeline outputs | Every number in this README comes from a file in `outputs/` |
+| Pipeline code (`src/*.py`) | Drafted by AI agents working from the team's written specification (`CLAUDE.md`) | Each module has a named owner who reviews it and explains it: detection and analysis, Shagzodbek Shamsiyev; exposure and validation, Turonxoja Avazxonov; priority, web export and pipeline, Muhammadqodir Mirzaboyev |
+| Threshold selection and analysis | AI ran the dev-point analysis, sensitivity grid and figures | Rules fixed in advance by the team: dev points only, directional change, permanent-water exclusion, no tuning after validation (owner: Shagzodbek Shamsiyev) |
+| 3D viewer (`docs/`) | Written by an AI agent from the team's feature and design brief | Design owner: Umarxon Abitxonov. Demo-laptop test: Turonxoja Avazxonov |
+| README, pitch plan | Drafted with AI from the pipeline outputs | Narrative owner: Erkinjon Abdullayev. Every number in this README comes from a file in `outputs/` |
 
 AI output alone is not evidence. All headline numbers are reproducible with `python -m src.run_all` from the official data pack, and the integrity checks (no flood inside permanent water, vector/raster road cross-check, category counts summing to 36) are enforced in code.

@@ -10,7 +10,7 @@ The full pipeline, all required `outputs/` and the 3D viewer are done and run on
 1. Read your module end to end and run it: `python -m src.<module>`.
 2. Be able to explain *why* each parameter or rule was chosen. The answers are in `outputs/method_params.json` and the module docstrings.
 3. Rehearse your module's Q&A answers in `presentation/pitch_plan.md`.
-4. Put your name and role in README §2, and confirm your row in README §7.
+4. Check that your name, role and responsibilities in README §2 and §7 are correct.
 
 ## Roles and ownership
 
@@ -18,11 +18,11 @@ Each person owns their own files, so nobody edits the same file at the same time
 
 | Role | Owner (GitHub) | Owns files | Delivers |
 |---|---|---|---|
-| **A. SAR / flood analyst** | TODO | `src/flood_detection.py`, `notebooks/01_thresholds.ipynb` | `outputs/intermediate/flood_mask.tif`, `outputs/new_flood_extent.gpkg`, threshold justification (histograms, dev-point check) for README §4 |
-| **B. Exposure & validation** | TODO | `src/exposure.py`, `src/validation.py` | `summary_metrics.csv`, `exposed_roads_by_class.csv`, `exposed_roads.gpkg`, `exposed_cropland.tif`, `validation_results.csv` (36 rows) |
-| **C. Pipeline, priority & web export** | TODO | `src/config.py`, `src/priority.py`, `src/export_web.py`, `src/run_all.py`, `requirements.txt` | `priority_locations.csv` (≥ 10), `docs/data/*` for the viewer, one-command reproducibility, pinned dependencies, optional Copernicus DEM slope/HAND filter |
-| **D. 3D web viewer** | TODO | `docs/` (except `docs/data/`) | MapLibre 3D viewer: terrain, pre/post SAR slider, layers, priority 3D columns with popups, metrics panel, "how the boundary was identified" panel, validation tab, GitHub Pages |
-| **E. Presenter / PM** | TODO | `README.md`, `presentation/` | Requirements checklist, README (7 sections + AI disclosure), ≤ 10 slides, ≤ 3 min video, Q&A answers, 60-second demo path, final submission |
+| **A. SAR / flood method (Researcher)** | Shagzodbek Shamsiyev (shaxzod2207) | `src/flood_detection.py`, `src/analysis.py` | `outputs/intermediate/flood_mask.tif`, `outputs/new_flood_extent.gpkg`, threshold justification (histograms, dev-point check) for README §4 |
+| **B. Exposure checks & validation (Tester)** | Turonxoja Avazxonov (turonxoja) | `src/exposure.py`, `src/validation.py` | `summary_metrics.csv`, `exposed_roads_by_class.csv`, `exposed_roads.gpkg`, `exposed_cropland.tif`, `validation_results.csv` (36 rows) |
+| **C. Pipeline, priority & web export (Developer)** | Muhammadqodir Mirzaboyev (Mirzaboyev-testing) | `src/config.py`, `src/priority.py`, `src/export_web.py`, `src/run_all.py`, `requirements.txt` | `priority_locations.csv` (≥ 10), `docs/data/*` for the viewer, one-command reproducibility, pinned dependencies, optional Copernicus DEM slope/HAND filter |
+| **D. 3D web viewer (Designer)** | Umarxon Abitxonov (umarxon7887) | `docs/` (except `docs/data/`) | MapLibre 3D viewer: terrain, pre/post SAR slider, layers, priority 3D columns with popups, metrics panel, "how the boundary was identified" panel, validation tab, GitHub Pages |
+| **E. Presenter** | Erkinjon Abdullayev (abdullayeverkinjon7771-alt) | `README.md`, `presentation/` | Requirements checklist, README (7 sections + AI disclosure), ≤ 10 slides, ≤ 3 min video, Q&A answers, 60-second demo path, final submission |
 
 ## Contracts between roles (do not change without telling the team)
 
