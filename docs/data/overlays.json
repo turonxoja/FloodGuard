@@ -1,0 +1,65 @@
+{
+  "coordinates": [
+    [
+      68.216865,
+      40.621821
+    ],
+    [
+      68.561836,
+      40.621821
+    ],
+    [
+      68.561836,
+      40.348136
+    ],
+    [
+      68.216865,
+      40.348136
+    ]
+  ],
+  "image_crs": "EPSG:3857",
+  "layers": [
+    {
+      "id": "sar_pre_vv",
+      "file": "sar_pre_vv.png",
+      "label": "Radar before (Sentinel-1 VV)",
+      "date": "2020-04-23",
+      "legend": "grey -22 dB (black) to -2 dB (white); water is dark; 5x5 median filtered"
+    },
+    {
+      "id": "sar_post_vv",
+      "file": "sar_post_vv.png",
+      "label": "Radar after (Sentinel-1 VV)",
+      "date": "2020-05-05",
+      "legend": "grey -22 dB (black) to -2 dB (white); same stretch and filter as the pre image"
+    },
+    {
+      "id": "sar_diff_vv",
+      "file": "sar_diff_vv.png",
+      "label": "Radar change VV (after - before)",
+      "date": "2020-04-23 to 2020-05-05",
+      "legend": "blue = decrease (new water), red = increase, -8 to +8 dB; |change| < 3 dB transparent; 5x5 median filtered"
+    },
+    {
+      "id": "flood_confidence",
+      "file": "flood_confidence.png",
+      "label": "New flood, by confidence",
+      "date": "2020-05-05",
+      "legend": "light = low, mid = medium, deep blue = high confidence"
+    },
+    {
+      "id": "permanent_water",
+      "file": "permanent_water.png",
+      "label": "Permanent water (excluded)",
+      "date": "JRC GSW 2020 / WorldCover 2020",
+      "legend": "dark navy; never counted as new flood"
+    },
+    {
+      "id": "exposed_cropland",
+      "file": "exposed_cropland.png",
+      "label": "Potentially exposed cropland",
+      "date": "2020-05-05 x WorldCover 2020",
+      "legend": "amber = flood AND WorldCover 2020 cropland"
+    }
+  ]
+}

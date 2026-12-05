@@ -1,0 +1,7 @@
+{
+"type": "FeatureCollection",
+"xy_coordinate_resolution": 1e-05,
+"features": [
+{ "type": "Feature", "properties": { "event_name": "Sardoba Dam Breach", "area_ha": 87612.54 }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 68.56184, 40.34994 ], [ 68.56006, 40.62182 ], [ 68.21686, 40.62 ], [ 68.22002, 40.34814 ], [ 68.56184, 40.34994 ] ] ] } }
+]
+}
