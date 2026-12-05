@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FloodGuard — Sardoba Flood Impact Assessment</title>
+  <script src="data.js"></script>
+  <script src="overlays.js"></script>
+  <script src="sim3d_data.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --flood: #2563eb;
+      --perm: #0d9488;
+      --crop: #ea580c;
+      --road: #dc2626;
+      --safe: #16a34a;
+      --track: #d97706;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Institutional Header */
+    .topbar {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 13px;
+      display: grid; place-items: center;
+    }
+    .brand-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .brand-sub {
+      font-size: 12px; color: var(--text-muted);
+      margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--border);
+    }
+
+    .nav-tabs { display: flex; height: 100%; gap: 4px; }
+    .nav-tab {
+      border: none; background: transparent; padding: 0 14px;
+      font-size: 13.5px; font-weight: 500; color: var(--text-secondary);
+      cursor: pointer; border-bottom: 2px solid transparent; height: 100%;
+      display: flex; align-items: center; transition: 0.15s;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .crs-tag {
+      font-size: 11.5px; color: var(--text-secondary); background: var(--surface-subtle);
+      border: 1px solid var(--border); padding: 4px 8px; border-radius: 4px;
+      font-family: Consolas, monospace;
+    }
+    .lang-switch {
+      display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden;
+    }
+    .lang-btn {
+      border: none; background: var(--surface); padding: 4px 10px;
+      font-size: 12px; font-weight: 600; color: var(--text-secondary); cursor: pointer;
+    }
+    .lang-btn.active { background: var(--primary); color: #fff; }
+
+    /* Views */
+    .view { display: none; flex: 1; min-height: 0; height: calc(100vh - 56px); }
+    .view.active { display: flex; flex-direction: column; }
+    .scroll-view { overflow-y: auto; padding: 24px 32px; }
+    .container { max-width: 1180px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+    /* KPI Summary Strip */
+    .kpi-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .kpi-cell { padding: 10px 20px; border-right: 1px solid var(--border); }
+    .kpi-cell:last-child { border-right: none; }
+    .kpi-top {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: var(--text-secondary); font-weight: 500;
+    }
+    .kpi-num { font-size: 21px; font-weight: 700; color: var(--text); margin: 2px 0; font-variant-numeric: tabular-nums; }
+    .kpi-foot { font-size: 11.5px; color: var(--text-muted); }
+    .tag-ind {
+      font-size: 10.5px; font-weight: 600; color: #9a3412;
+      background: #ffedd5; border: 1px solid #fed7aa; padding: 1px 6px; border-radius: 4px;
+    }
+
+    /* Map Explorer Body */
+    .explorer-body {
+      flex: 1; display: grid; grid-template-columns: 350px 1fr; min-height: 0; height: 100%;
+    }
+    .left-panel {
+      background: var(--surface); border-right: 1px solid var(--border);
+      overflow-y: auto; display: flex; flex-direction: column;
+    }
+    .panel-section { padding: 13px 16px; border-bottom: 1px solid var(--border); }
+    .sec-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--text-muted); margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .seg-group {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-subtle); padding: 3px; border-radius: 6px; border: 1px solid var(--border); gap: 2px;
+    }
+    .seg-btn {
+      border: none; background: transparent; padding: 6px 4px; font-size: 11.5px; font-weight: 500;
+      color: var(--text-secondary); border-radius: 4px; cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--surface); color: var(--text); font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .date-caption { font-size: 11.5px; color: var(--text-secondary); margin-top: 7px; line-height: 1.4; }
+
+    .layer-list { display: flex; flex-direction: column; gap: 6.5px; }
+    .layer-item { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
+    .layer-item label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .swatch { width: 12px; height: 12px; border-radius: 2px; display: inline-block; border: 1px solid rgba(0,0,0,0.15); }
+    .layer-meta { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+    .site-list { display: flex; flex-direction: column; }
+    .site-row { padding: 10px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.12s; }
+    .site-row:hover { background: var(--surface-subtle); }
+    .site-row.selected { background: var(--primary-soft); border-left: 3px solid var(--primary); padding-left: 13px; }
+    .site-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+    .site-rank { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+    .rank-num {
+      width: 20px; height: 20px; border-radius: 50%; background: var(--text); color: #fff;
+      font-size: 11px; font-weight: 700; display: inline-grid; place-items: center;
+    }
+    .rank-num.road { background: var(--road); }
+    .rank-num.settlement_edge { background: var(--track); }
+    .rank-num.cropland { background: var(--flood); }
+    .site-type {
+      font-size: 11px; color: var(--text-secondary); background: var(--surface-subtle);
+      border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px;
+    }
+    .site-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+    .site-coords { font-size: 11px; color: var(--text-muted); margin-top: 3px; font-family: Consolas, monospace; }
+
+    /* Reliable Zero-CORS Interactive GIS Map Stage */
+    .map-stage {
+      position: relative; width: 100%; height: 100%; min-height: 400px;
+      background: #dce5ef; overflow: hidden; user-select: none;
+    }
+    #gis-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab;
+    }
+    #gis-canvas:active { cursor: grabbing; }
+
+    .map-controls-top {
+      position: absolute; top: 12px; left: 12px; z-index: 7;
+      display: flex; gap: 4px; background: var(--surface); padding: 4px;
+      border-radius: 6px; border: 1px solid var(--border-strong);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+    }
+    .ctrl-btn {
+      border: none; background: transparent; padding: 5px 10px;
+      font-size: 12px; font-weight: 500; color: var(--text-secondary); border-radius: 4px; cursor: pointer;
+    }
+    .ctrl-btn:hover { background: var(--surface-subtle); color: var(--text); }
+    .ctrl-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
+
+    .split-line {
+      position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffff;
+      box-shadow: 0 0 6px rgba(0,0,0,0.5); z-index: 6; display: none; cursor: ew-resize;
+    }
+    .split-handle {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 34px; height: 34px; border-radius: 50%; background: #ffffff;
+      border: 1px solid var(--border-strong); box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--text);
+    }
+    .split-badge {
+      position: absolute; top: 54px; padding: 4px 10px; background: rgba(15, 23, 42, 0.84);
+      color: #fff; font-size: 11.5px; font-weight: 600; border-radius: 4px; z-index: 6;
+      display: none; pointer-events: none;
+    }
+    #badge-before { left: 12px; }
+    #badge-after { right: 12px; }
+
+    .inspector-card {
+      position: absolute; top: 12px; right: 12px; width: 320px;
+      background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px;
+      padding: 13px 15px; z-index: 8; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14); display: none;
+    }
+    .inspector-card h4 { font-size: 13.5px; color: var(--text); margin-bottom: 4px; }
+    .inspector-card p { font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; margin-bottom: 6px; }
+
+    .map-disclaimer {
+      position: absolute; bottom: 10px; left: 12px; z-index: 7;
+      background: rgba(255, 255, 255, 0.94); border: 1px solid var(--border-strong);
+      padding: 6px 11px; border-radius: 5px; font-size: 11.5px; color: var(--text-secondary);
+      max-width: calc(100% - 230px);
+    }
+    .coords-bar {
+      position: absolute; bottom: 10px; right: 12px; z-index: 7;
+      background: rgba(255, 255, 255, 0.94); border: 1px solid var(--border-strong);
+      padding: 5px 10px; border-radius: 5px; font-size: 11.5px;
+      font-family: Consolas, monospace; color: var(--text);
+    }
+
+    /* Report / Validation / Methodology Cards */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px 22px; }
+    .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .card h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .card p.lead { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+    .stat-box .num { font-size: 26px; font-weight: 700; margin: 4px 0; }
+    .stat-box .lbl { font-size: 12.5px; font-weight: 600; }
+    .stat-box .hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; }
+    th {
+      font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;
+      color: var(--text-muted); background: var(--surface-subtle);
+    }
+    .bar-track { width: 110px; height: 7px; background: var(--surface-subtle); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 4px; }
+    .btn-outline {
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+      padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn {
+      border: 1px solid var(--border-strong); background: var(--surface); padding: 5px 11px;
+      border-radius: 5px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--text-secondary);
+    }
+    .filter-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 12px; }
+    .step-card { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 7px; padding: 14px; }
+    .step-num { font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+    .step-card h4 { font-size: 13.5px; margin-bottom: 5px; }
+    .step-card p { font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; }
+    code { font-family: Consolas, monospace; font-size: 12px; background: var(--surface-subtle); padding: 1px 4px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">FG</div>
+    <span class="brand-title" data-i18n="appTitle">FloodGuard</span>
+    <span class="brand-sub" data-i18n="appSub">Sardoba Dam Breach Assessment • 1 May 2020</span>
+  </div>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="openView('map', this)" data-i18n="navMap">Interactive Map</button>
+    <button class="nav-tab" onclick="openView('diorama', this)" data-i18n="navDiorama">3D Rescue Simulation</button>
+    <button class="nav-tab" onclick="openView('report', this)" data-i18n="navReport">Exposure & Roads</button>
+    <button class="nav-tab" onclick="openView('val', this)" data-i18n="navVal">Validation (36 Sites)</button>
+    <button class="nav-tab" onclick="openView('method', this)" data-i18n="navMethod">Methodology & Data</button>
+  </nav>
+
+  <div class="header-right">
+    <span class="crs-tag">EPSG:32642 • 10 m</span>
+    <div class="lang-switch">
+      <button class="lang-btn active" id="lang-en" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" id="lang-uz" onclick="setLang('uz')">UZ</button>
+    </div>
+  </div>
+</header>
+
+<!-- ===================================================================== -->
+<!-- VIEW 1: 2D INTERACTIVE GIS MAP EXPLORER (100% Zero-CORS Reliable)     -->
+<!-- ===================================================================== -->
+<main class="view active" id="view-map">
+  <section class="kpi-bar">
+    <div class="kpi-cell">
+      <div class="kpi-top"><span data-i18n="kpi1Title">Likely Newly Flooded Area</span></div>
+      <div class="kpi-num" id="kpi-1">—</div>
+      <div class="kpi-foot" data-i18n="kpi1Foot">Permanent water (2,269.92 ha) excluded</div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-top"><span data-i18n="kpi2Title">Potentially Exposed Cropland</span></div>
+      <div class="kpi-num" id="kpi-2">—</div>
+      <div class="kpi-foot" data-i18n="kpi2Foot">ESA WorldCover 2020 (Class 40)</div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-top">
+        <span data-i18n="kpi3Title">Exposed Drivable Roads</span>
+        <span class="tag-ind" data-i18n="indicative">Indicative</span>
+      </div>
+      <div class="kpi-num" id="kpi-3">—</div>
+      <div class="kpi-foot" data-i18n="kpi3Foot">Clipped inside flood extent (is_drivable = True)</div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-top">
+        <span data-i18n="kpi4Title">All Exposed Mapped Roads</span>
+        <span class="tag-ind" data-i18n="indicative">Indicative</span>
+      </div>
+      <div class="kpi-num" id="kpi-4">—</div>
+      <div class="kpi-foot" data-i18n="kpi4Foot">Includes 45.25 km rural farm tracks</div>
+    </div>
+  </section>
+
+  <div class="explorer-body">
+    <aside class="left-panel">
+      <div class="panel-section">
+        <div class="sec-title"><span data-i18n="sarCompareTitle">Before / After Comparison</span></div>
+        <div class="seg-group">
+          <button class="seg-btn active" id="mode-post" onclick="setCompareMode('post')" data-i18n="modePost">After (5 May)</button>
+          <button class="seg-btn" id="mode-pre" onclick="setCompareMode('pre')" data-i18n="modePre">Before (23 Apr)</button>
+          <button class="seg-btn" id="mode-split" onclick="setCompareMode('split')" data-i18n="modeSplit">Split ◄|►</button>
+        </div>
+        <p class="date-caption" id="mode-caption" data-i18n="captionPost">
+          Sentinel-1A radar acquired 5 May 2020 (01:30 UTC), 4 days after the 1 May dam breach.
+        </p>
+      </div>
+
+      <div class="panel-section">
+        <div class="sec-title"><span data-i18n="layersTitle">Rescue & Analysis Layers</span></div>
+        <div class="layer-list">
+          <div class="layer-item">
+            <label><input type="checkbox" id="lyr-flood" checked onchange="drawMap()" /> <span class="swatch" style="background:var(--flood)"></span> <span data-i18n="lyrFlood">New Flood Extent</span></label>
+            <span class="layer-meta">11,538 ha</span>
+          </div>
+          <div class="layer-item">
+            <label><input type="checkbox" id="lyr-perm" checked onchange="drawMap()" /> <span class="swatch" style="background:var(--perm)"></span> <span data-i18n="lyrPerm">Permanent Water (Excluded)</span></label>
+            <span class="layer-meta">2,270 ha</span>
+          </div>
+          <div class="layer-item">
+            <label><input type="checkbox" id="lyr-safe-rd" checked onchange="drawMap()" /> <span class="swatch" style="background:var(--safe)"></span> <span data-i18n="lyrSafeRd">Open Safe Roads (Passable)</span></label>
+            <span class="layer-meta">525.5 km</span>
+          </div>
+          <div class="layer-item">
+            <label><input type="checkbox" id="lyr-road-driv" checked onchange="drawMap()" /> <span class="swatch" style="background:var(--road)"></span> <span data-i18n="lyrRoadDriv">Flooded / Blocked Roads</span></label>
+            <span class="layer-meta">38.12 km</span>
+          </div>
+          <div class="layer-item">
+            <label><input type="checkbox" id="lyr-crop" onchange="drawMap()" /> <span class="swatch" style="background:var(--crop)"></span> <span data-i18n="lyrCrop">Exposed Cropland</span></label>
+            <span class="layer-meta">6,049 ha</span>
+          </div>
+          <div class="layer-item">
+            <label><input type="checkbox" id="lyr-road-trk" onchange="drawMap()" /> <span class="swatch" style="background:var(--track)"></span> <span data-i18n="lyrRoadTrk">Farm Tracks & Paths</span></label>
+            <span class="layer-meta">50.64 km</span>
+          </div>
+          <div class="layer-item">
+            <label><input type="checkbox" id="lyr-val" onchange="drawMap()" /> <span class="swatch" style="background:var(--ok)"></span> <span data-i18n="lyrVal">36 Validation Points</span></label>
+            <span class="layer-meta">36 pts</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" style="border-bottom:none; padding-bottom:6px">
+        <div class="sec-title">
+          <span data-i18n="prioHeader">Priority Inspection Queue (12)</span>
+          <button class="btn-outline" onclick="downloadPriorityCSV()" data-i18n="btnCsv">Export CSV</button>
+        </div>
+      </div>
+      <div class="site-list" id="site-list"></div>
+    </aside>
+
+    <!-- Full-Screen Interactive GIS Map Canvas -->
+    <div class="map-stage" id="map-stage">
+      <div class="map-controls-top">
+        <button class="ctrl-btn active" id="base-nat" onclick="setBasemap('natural')" data-i18n="btnBaseNat">Satellite Land Map</button>
+        <button class="ctrl-btn" id="base-sar" onclick="setBasemap('sar')" data-i18n="btnBaseSar">Sentinel-1 Radar</button>
+        <button class="ctrl-btn" onclick="zoomBy(1.32)" title="Zoom In">+</button>
+        <button class="ctrl-btn" onclick="zoomBy(0.76)" title="Zoom Out">−</button>
+        <button class="ctrl-btn" onclick="fitFullAOI()" data-i18n="btnReset">Full Pilot Area</button>
+      </div>
+
+      <div class="split-badge" id="badge-before">23 Apr 2020 (Before Breach)</div>
+      <div class="split-badge" id="badge-after">5 May 2020 (After Breach)</div>
+
+      <canvas id="gis-canvas"></canvas>
+
+      <div class="split-line" id="split-line" style="left:50%">
+        <div class="split-handle">◄►</div>
+      </div>
+
+      <div class="inspector-card" id="inspector-card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px">
+          <h4 id="insp-title"></h4>
+          <button class="btn-outline" style="padding:2px 7px" onclick="closeInspector()">✕</button>
+        </div>
+        <p id="insp-reason" style="margin-top:6px"></p>
+        <p id="insp-notes" style="font-size:11.5px; color:var(--text-muted); margin-bottom:0"></p>
+      </div>
+
+      <div class="map-disclaimer" data-i18n="disclaimer">
+        Interpretation Rule: Green roads are dry/open; red segments lie inside the mapped flood footprint (potentially exposed — field check required).
+      </div>
+      <div class="coords-bar" id="coords-bar">40.4850°N, 68.3950°E</div>
+    </div>
+  </div>
+</main>
+
+<!-- ===================================================================== -->
+<!-- VIEW 1.5: 3D RESCUE OPERATIONS SIMULATION                             -->
+<!-- ===================================================================== -->
+<section class="view" id="view-diorama">
+  <iframe id="sim-iframe" data-src="sim3d.html" style="width:100%; height:100%; border:none; flex:1"></iframe>
+</section>
+
+<!-- ===================================================================== -->
+<!-- VIEW 2: EXPOSURE & ROADS REPORT                                       -->
+<!-- ===================================================================== -->
+<section class="view scroll-view" id="view-report">
+  <div class="container">
+    <div class="grid-2">
+      <div class="card">
+        <h2 data-i18n="repRoadTitle">Potentially Exposed Roads by OpenStreetMap Class</h2>
+        <p class="lead" data-i18n="repRoadLead">
+          Road segments are geometrically clipped to the new-flood polygon in metric EPSG:32642. Separating drivable roads (38.12 km) from agricultural tracks and footpaths (50.64 km) prevents unpaved farm tracks from inflating road-closure estimates. All road totals are labeled indicative because current OSM mapping postdates May 2020.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thClass">OSM Highway Class</th>
+              <th data-i18n="thDriv">Drivable</th>
+              <th data-i18n="thExpKm">Exposed (km)</th>
+              <th data-i18n="thAoiKm">Pilot AOI Total</th>
+              <th data-i18n="thShare">Share Flooded</th>
+            </tr>
+          </thead>
+          <tbody id="rep-roads-tbody"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:20px">
+        <div class="card">
+          <h2 data-i18n="repLandTitle">Pilot Area Land & Water Accounting</h2>
+          <p class="lead" data-i18n="repLandLead">
+            Computed strictly inside 01_aoi/pilot_boundary.gpkg across Sardoba, Akaltyn, and Mirzaabad districts (2903 × 3018 pixels at 10 m resolution).
+          </p>
+          <table>
+            <tbody>
+              <tr><td data-i18n="rowAoi">Pilot Boundary Total Area</td><td><b>87,612.54 ha</b></td></tr>
+              <tr><td data-i18n="rowPerm">Permanent Water (Excluded)</td><td><b>2,269.92 ha</b></td></tr>
+              <tr><td data-i18n="rowCropTotal">Total Baseline Cropland (2020)</td><td><b>64,186.79 ha</b></td></tr>
+              <tr><td data-i18n="rowNewFlood">Likely Newly Flooded Land</td><td><b style="color:var(--flood)">11,537.66 ha</b> (13.2% of AOI)</td></tr>
+              <tr><td data-i18n="rowExpCrop">Potentially Exposed Cropland</td><td><b style="color:var(--crop)">6,049.30 ha</b> (9.4% of cropland)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="repContextTitle">Dataset Dates & Completeness Context</h3>
+          <table>
+            <tbody>
+              <tr><td><b>Dam Breach Event</b></td><td>1 May 2020 (Sardoba Reservoir)</td></tr>
+              <tr><td><b>Pre-Event SAR</b></td><td>23 April 2020, 01:30 UTC (Sentinel-1A)</td></tr>
+              <tr><td><b>Post-Event SAR</b></td><td>5 May 2020, 01:30 UTC (4 days post-breach)</td></tr>
+              <tr><td><b>Cropland Layer</b></td><td>ESA WorldCover 2020 v100 (exact event year)</td></tr>
+              <tr><td><b>Road Network</b></td><td>OpenStreetMap (post-2020 snapshot — <i>Indicative</i>)</td></tr>
+              <tr><td><b>Optical Check Set</b></td><td>Sentinel-2 L2A (19 Apr vs. 4 May 2020)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- VIEW 3: 36-POINT DIAGNOSTIC VALIDATION                                -->
+<!-- ===================================================================== -->
+<section class="view scroll-view" id="view-val">
+  <div class="container">
+    <div class="card">
+      <h2 data-i18n="valTitle">Self-Diagnostic Sample Check (All 36 Validation Points)</h2>
+      <p class="lead" data-i18n="valLead">
+        Detection parameters were tuned exclusively on the 10 development examples (dev_examples.gpkg). The 36 spatially stratified validation points below are reported across 5 mutually exclusive categories summing to 36 (sample counts only, not area-wide accuracy).
+      </p>
+      <div class="grid-5">
+        <div class="stat-box">
+          <div class="lbl" data-i18n="catTP">Correctly Detected Flood</div>
+          <div class="num" style="color:var(--ok)">10</div>
+          <div class="hint">Ref: flooded → Map: flooded (VAL-01, VAL-12)</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl" data-i18n="catFP">False Positives</div>
+          <div class="num" style="color:var(--primary)">0</div>
+          <div class="hint">Ref: non_flooded → Map: flooded (VAL-20 wet soil rejected)</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl" data-i18n="catFN">Missed Flooding</div>
+          <div class="num" style="color:var(--track)">4</div>
+          <div class="hint">VAL-04, VAL-06, VAL-07, VAL-13 (crop double-bounce / 1-day gap)</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl" data-i18n="catTN">Correctly Non-Flooded</div>
+          <div class="num">14</div>
+          <div class="hint">Ref: non_flooded → Map: non_flooded</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl" data-i18n="catUnc">Uncertain Cases</div>
+          <div class="num" style="color:#7c3aed">8</div>
+          <div class="hint">Strictly points with suggested_label = uncertain</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px">
+        <h3 style="margin:0" data-i18n="valTableTitle">Per-Point Diagnostic Results (36 Rows)</h3>
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="filterVal('all', this)">All (36)</button>
+          <button class="filter-btn" onclick="filterVal('correctly_detected_flooding', this)">Correct Flood (10)</button>
+          <button class="filter-btn" onclick="filterVal('missed_flooding', this)">Missed (4)</button>
+          <button class="filter-btn" onclick="filterVal('correctly_non_flooded', this)">Non-Flooded (14)</button>
+          <button class="filter-btn" onclick="filterVal('uncertain_cases', this)">Uncertain (8)</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Point ID</th>
+            <th>Reference Label</th>
+            <th>Map Output</th>
+            <th>Category</th>
+            <th>Pre → Post VV (dB)</th>
+            <th>Diagnostic Note</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="val-full-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- VIEW 4: METHODOLOGY, LIMITATIONS & DELIVERABLES                       -->
+<!-- ===================================================================== -->
+<section class="view scroll-view" id="view-method">
+  <div class="container">
+    <div class="card">
+      <h2 data-i18n="methTitle">SAR Flood Mapping Methodology</h2>
+      <p class="lead" data-i18n="methLead">
+        Calm floodwater reflects radar away from the satellite (specular reflection), causing a sharp backscatter drop (dB) between 23 April and 5 May 2020. Combining VV and VH polarizations separates open floodwater from wet irrigated fields and reservoir drawdown.
+      </p>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">Step 1</div>
+          <h4 data-i18n="st1Title">5×5 Speckle Smoothing</h4>
+          <p data-i18n="st1Body">Apply a 50 m × 50 m spatial box filter to aligned 10 m Sentinel-1A VV and VH RTC rasters (Orbit 151) to suppress radar grain noise.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">Step 2</div>
+          <h4 data-i18n="st2Title">Permanent Water & Drawdown</h4>
+          <p data-i18n="st2Body">Mask out permanent_water_mask == 1 (JRC ≥ 80% or WorldCover 2020 == 80) and require negative dB change so Sardoba Reservoir water-level drop is never counted as flood.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">Step 3</div>
+          <h4 data-i18n="st3Title">Dual-Pol Threshold Rule</h4>
+          <p data-i18n="st3Body">Require ΔVV ≤ −2.5 dB, PostVV ≤ −14.2 dB, and VH confirmation (ΔVH ≤ −2.0 dB or PostVH ≤ −21.0 dB), tuned strictly on the 10 dev_examples points, plus 0.25 ha minimum patch cleanup.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">Step 4</div>
+          <h4 data-i18n="st4Title">EPSG:32642 Asset Clipping</h4>
+          <p data-i18n="st4Body">Compute exact metric hectares and clip OSM road geometries inside the flood footprint in UTM Zone 42N, ranking 12 priority field inspection sites.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 data-i18n="limTitle">Known Uncertainties & Limitations</h3>
+        <ul style="padding-left:18px; display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--text-secondary); line-height:1.5">
+          <li data-i18n="lim1"><b>4-Day Post-Breach Timing:</b> Post-event SAR (5 May 2020) shows water extent four days after the 1 May dam breach, not instantaneous peak flood extent at every parcel.</li>
+          <li data-i18n="lim2"><b>1-Day Validation Gap:</b> Sentinel-2 validation points come from 4 May 2020 while Sentinel-1 is from 5 May 2020; shallow sheet water could recede or advance over 24 hours.</li>
+          <li data-i18n="lim3"><b>Vegetation & Building Double-Bounce:</b> Flooded crops, trees, and settlement walls reflect radar strongly back to the sensor (e.g., VAL-04 PostVV = −6.8 dB), masking shallow water beneath canopies.</li>
+          <li data-i18n="lim4"><b>May Cotton & Wheat Irrigation:</b> Active spring irrigation creates wet-soil ambiguity near threshold margins (site FL-012 is queued specifically for ground verification).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="extTitle">Repository Outputs & EU Galileo Field Extension</h3>
+        <p style="font-size:13px; color:var(--text-secondary); line-height:1.5; margin-bottom:10px" data-i18n="extBody">
+          All mandatory deliverables are saved in outputs/ in EPSG:32642. For post-event field verification in Syrdarya (outside European EGNOS coverage), field teams can pair the priority queue with EU Galileo High Accuracy Service (HAS, &lt;20 cm) and Galileo OSNMA authenticated geotagged photos.
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <button class="btn-outline" onclick="downloadPriorityCSV()">Download priority_locations.csv</button>
+          <button class="btn-outline" onclick="downloadValidationCSV()">Download validation_results.csv</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const D = window.FLOODGUARD_DATA;
+  const OVL = window.FLOODGUARD_OVERLAYS;
+  const S3D = window.FLOODGUARD_3D;
+
+  let currentLang = 'en';
+  let compareMode = 'post';
+  let basemapMode = 'natural'; // 'natural' (satellite land cover) or 'sar' (Sentinel-1 grayscale)
+  let splitPct = 50;
+  let selectedSiteId = null;
+
+  const I18N = {
+    en: {
+      appTitle: 'FloodGuard',
+      appSub: 'Sardoba Dam Breach Assessment • 1 May 2020',
+      navMap: 'Interactive Map',
+      navDiorama: '3D Rescue Simulation',
+      navReport: 'Exposure & Roads',
+      navVal: 'Validation (36 Sites)',
+      navMethod: 'Methodology & Data',
+      kpi1Title: 'Likely Newly Flooded Area',
+      kpi1Foot: 'Permanent water (2,269.92 ha) excluded',
+      kpi2Title: 'Potentially Exposed Cropland',
+      kpi2Foot: 'ESA WorldCover 2020 (Class 40)',
+      kpi3Title: 'Exposed Drivable Roads',
+      kpi3Foot: 'Clipped inside flood extent (is_drivable = True)',
+      kpi4Title: 'All Exposed Mapped Roads',
+      kpi4Foot: 'Includes 45.25 km rural farm tracks',
+      indicative: 'Indicative',
+      sarCompareTitle: 'Before / After Comparison',
+      modePost: 'After (5 May)',
+      modePre: 'Before (23 Apr)',
+      modeSplit: 'Split ◄|►',
+      captionPost: '5 May 2020 post-breach flood extent, open green roads, and blocked red crossings.',
+      captionPre: '23 April 2020 pre-breach baseline — only permanent water & open roads.',
+      captionSplit: 'Drag the white divider bar: Left = 23 Apr (Before), Right = 5 May (After).',
+      layersTitle: 'Rescue & Analysis Layers',
+      lyrFlood: 'New Flood Extent',
+      lyrPerm: 'Permanent Water (Excluded)',
+      lyrSafeRd: 'Open Safe Roads (Passable)',
+      lyrRoadDriv: 'Flooded / Blocked Roads',
+      lyrCrop: 'Exposed Cropland',
+      lyrRoadTrk: 'Farm Tracks & Paths',
+      lyrVal: '36 Validation Points',
+      prioHeader: 'Priority Inspection Queue (12)',
+      btnCsv: 'Export CSV',
+      btnBaseNat: 'Satellite Land Map',
+      btnBaseSar: 'Sentinel-1 Radar',
+      btnReset: 'Full Pilot Area',
+      disclaimer: 'Interpretation Rule: Green roads are dry/open; red segments lie inside the mapped flood footprint (potentially exposed — field check required).',
+      repRoadTitle: 'Potentially Exposed Roads by OpenStreetMap Class',
+      repRoadLead: 'Road segments are geometrically clipped to the new-flood polygon in metric EPSG:32642. Separating drivable roads (38.12 km) from agricultural tracks and footpaths (50.64 km) prevents unpaved farm tracks from inflating road-closure estimates. All road totals are labeled indicative because current OSM mapping postdates May 2020.',
+      thClass: 'OSM Highway Class', thDriv: 'Drivable', thExpKm: 'Exposed (km)', thAoiKm: 'Pilot AOI Total', thShare: 'Share Flooded',
+      repLandTitle: 'Pilot Area Land & Water Accounting',
+      repLandLead: 'Computed strictly inside 01_aoi/pilot_boundary.gpkg across Sardoba, Akaltyn, and Mirzaabad districts (2903 × 3018 pixels at 10 m resolution).',
+      rowAoi: 'Pilot Boundary Total Area', rowPerm: 'Permanent Water (Excluded)', rowCropTotal: 'Total Baseline Cropland (2020)', rowNewFlood: 'Likely Newly Flooded Land', rowExpCrop: 'Potentially Exposed Cropland',
+      repContextTitle: 'Dataset Dates & Completeness Context',
+      valTitle: 'Self-Diagnostic Sample Check (All 36 Validation Points)',
+      valLead: 'Detection parameters were tuned exclusively on the 10 development examples (dev_examples.gpkg). The 36 validation points are reported across 5 mutually exclusive categories summing to 36 (sample counts only, not area-wide accuracy).',
+      catTP: 'Correctly Detected Flood', catFP: 'False Positives', catFN: 'Missed Flooding', catTN: 'Correctly Non-Flooded', catUnc: 'Uncertain Cases',
+      valTableTitle: 'Per-Point Diagnostic Results (36 Rows)',
+      methTitle: 'SAR Flood Mapping Methodology',
+      methLead: 'Calm floodwater reflects radar away from the satellite (specular reflection), causing a sharp backscatter drop (dB) between 23 April and 5 May 2020. Combining VV and VH polarizations separates open floodwater from wet irrigated fields and reservoir drawdown.',
+      st1Title: '5×5 Speckle Smoothing', st1Body: 'Apply a 50 m × 50 m spatial box filter to aligned 10 m Sentinel-1A VV and VH RTC rasters (Orbit 151) to suppress radar grain noise.',
+      st2Title: 'Permanent Water & Drawdown', st2Body: 'Mask out permanent_water_mask == 1 (JRC ≥ 80% or WorldCover 2020 == 80) and require negative dB change so Sardoba Reservoir water-level drop is never counted as flood.',
+      st3Title: 'Dual-Pol Threshold Rule', st3Body: 'Require ΔVV ≤ −2.5 dB, PostVV ≤ −14.2 dB, and VH confirmation (ΔVH ≤ −2.0 dB or PostVH ≤ −21.0 dB), tuned strictly on the 10 dev_examples points, plus 0.25 ha minimum patch cleanup.',
+      st4Title: 'EPSG:32642 Asset Clipping', st4Body: 'Compute exact metric hectares and clip OSM road geometries inside the flood footprint in UTM Zone 42N, ranking 12 priority field inspection sites.',
+      limTitle: 'Known Uncertainties & Limitations',
+      lim1: '4-Day Post-Breach Timing: Post-event SAR (5 May 2020) shows water extent four days after the 1 May dam breach, not instantaneous peak flood extent at every parcel.',
+      lim2: '1-Day Validation Gap: Sentinel-2 validation points come from 4 May 2020 while Sentinel-1 is from 5 May 2020; shallow sheet water could recede or advance over 24 hours.',
+      lim3: 'Vegetation & Building Double-Bounce: Flooded crops, trees, and settlement walls reflect radar strongly back to the sensor (e.g., VAL-04 PostVV = −6.8 dB), masking shallow water beneath canopies.',
+      lim4: 'May Cotton & Wheat Irrigation: Active spring irrigation creates wet-soil ambiguity near threshold margins (site FL-012 is queued specifically for ground verification).',
+      extTitle: 'Repository Outputs & EU Galileo Field Extension',
+      extBody: 'All mandatory deliverables are saved in outputs/ in EPSG:32642. For post-event field verification in Syrdarya (outside European EGNOS coverage), field teams can pair the priority queue with EU Galileo High Accuracy Service (HAS, <20 cm) and Galileo OSNMA authenticated geotagged photos.'
+    },
+    uz: {
+      appTitle: 'FloodGuard',
+      appSub: 'Sardoba suv toshqini tahlili • 2020-yil 1-may',
+      navMap: 'Interaktiv Xarita',
+      navDiorama: '3D Qutqaruv Simulyatsiyasi',
+      navReport: 'Zarar va Yo\'llar',
+      navVal: 'Tekshiruv (36 nuqta)',
+      navMethod: 'Usul va Ma\'lumotlar',
+      kpi1Title: 'Yangi suv bosgan maydon',
+      kpi1Foot: 'Doimiy suv (2 269,92 ga) chiqarib tashlangan',
+      kpi2Title: 'Xavf ostidagi ekin maydoni',
+      kpi2Foot: 'ESA WorldCover 2020 (40-sinf: dalalar)',
+      kpi3Title: 'Suv bosgan avtomobil yo\'llari',
+      kpi3Foot: 'Toshqin ichida qolgan qismi (is_drivable = True)',
+      kpi4Title: 'Barcha xaritadagi yo\'llar',
+      kpi4Foot: '45,25 km dala tuproq yo\'llari bilan birga',
+      indicative: 'Taxminiy',
+      sarCompareTitle: 'Oldin / Keyin solishtirish',
+      modePost: 'Keyin (5-may)',
+      modePre: 'Oldin (23-aprel)',
+      modeSplit: 'Solishtirish ◄|►',
+      captionPost: '5-may holati: ko\'k — yangi toshqin, yashil — ochiq yo\'llar, qizil — suv bosgan yopiq yo\'llar.',
+      captionPre: '23-aprel (toshqindan oldin): faqat suv ombori va barcha yo\'llar ochiq.',
+      captionSplit: 'Oq chiziqni suring: Chapda = 23-aprel (Oldin), O\'ngda = 5-may (Keyin).',
+      layersTitle: 'Qutqaruv va Tahlil Qatlamlari',
+      lyrFlood: 'Yangi toshqin hududi',
+      lyrPerm: 'Doimiy suv (suv ombori)',
+      lyrSafeRd: 'Ochiq xavfsiz yo\'llar (yashil)',
+      lyrRoadDriv: 'Suv bosgan yopiq yo\'llar (qizil)',
+      lyrCrop: 'Suv ostidagi dalalar',
+      lyrRoadTrk: 'Dala va tuproq yo\'llar',
+      lyrVal: '36 ta tekshiruv nuqtasi',
+      prioHeader: 'Birinchi tekshiriladigan 12 joy',
+      btnCsv: 'CSV yuklash',
+      btnBaseNat: 'Tabiiy Xarita',
+      btnBaseSar: 'Sentinel-1 Radar',
+      btnReset: 'To\'liq hudud',
+      disclaimer: 'Qoida: Yashil yo\'llar — quruq va ochiq; qizil qismlar — toshqin chegarasida (joyida tekshirish talab etiladi).',
+      repRoadTitle: 'Yo\'l turlari bo\'yicha suv ostida qolgan masofa (OSM)',
+      repRoadLead: 'Yo\'llar EPSG:32642 metr tizimida aynan toshqin chegarasi bo\'yicha kesib hisoblandi. Avtomobil yo\'llarini (38,12 km) oddiy dala yo\'llaridan (50,64 km) ajratib ko\'rsatish natijani sun\'iy oshirib yuborishdan saqlaydi.',
+      thClass: 'OSM yo\'l turi', thDriv: 'Mashina yuradimi', thExpKm: 'Suvda (km)', thAoiKm: 'Jami hududda', thShare: 'Ulushi',
+      repLandTitle: 'Pilot hudud bo\'yicha yer va suv balansi',
+      repLandLead: 'Sardoba, Oqoltin va Mirzaobod tumanlaridagi pilot chegara (01_aoi/pilot_boundary.gpkg) ichida hisoblangan.',
+      rowAoi: 'Pilot chegara umumiy maydoni', rowPerm: 'Doimiy suv (hisobdan chiqarilgan)', rowCropTotal: 'Jami ekin maydonlari (2020)', rowNewFlood: 'Yangi suv bosgan yerlar', rowExpCrop: 'Xavf ostidagi ekin maydonlari',
+      repContextTitle: 'Ma\'lumotlar sanalari va izohlar',
+      valTitle: '36 ta nuqta bo\'yicha o\'z-o\'zini tekshirish natijalari',
+      valLead: 'Chegaralar faqat 10 ta mashq nuqtasida (dev_examples.gpkg) tanlandi. 36 ta tekshiruv nuqtasi 5 ta o\'zaro kesishmaydigan toifaga bo\'linib, yig\'indisi 36 ga teng.',
+      catTP: 'To\'g\'ri topilgan toshqin', catFP: 'Yolg\'on ijobiy (xato)', catFN: 'O\'tkazib yuborilgan', catTN: 'To\'g\'ri topilgan quruq yer', catUnc: 'Noaniq holatlar',
+      valTableTitle: 'Har bir nuqta bo\'yicha natijalar (36 qator)',
+      methTitle: 'Toshqinni radar orqali aniqlash usuli',
+      methLead: 'Tinch suv radar nurini ko\'zgudek chetga qaytargani uchun 5-maydagi rasmda suv bosgan joylar qorayib ko\'rinadi (dB pasayadi). VV va VH kanallarini birga tekshirish ho\'l sug\'orilgan dalalarni haqiqiy toshqindan ajratadi.',
+      st1Title: '5×5 shovqinni tekislash', st1Body: '10 metrli Sentinel-1A VV va VH radar tasvirlaridagi donador shovqinni kamaytirish uchun 50×50 m filtr qo\'llanadi.',
+      st2Title: 'Doimiy suvni ayirish', st2Body: 'permanent_water_mask == 1 (suv ombori va kanallar) chiqarib tashlanadi va faqat signal pasayishi olinadi.',
+      st3Title: 'Ikki qutbli (VV+VH) chegara', st3Body: 'Faqat 10 ta dev_examples nuqtasida tanlangan qoida: ΔVV ≤ −2.5 dB, PostVV ≤ −14.2 dB hamda VH tasdig\'i; 0,25 ga dan kichik shovqin bo\'laklari tozalanadi.',
+      st4Title: 'EPSG:32642 kesish va saralash', st4Body: 'Aniq gektar va kilometrlar UTM 42N metr tizimida hisoblanib, birinchi tekshiriladigan 12 ta eng muhim joy saralanadi.',
+      limTitle: 'Cheklovlar va noaniqlik manbalari',
+      lim1: '4 kunlik farq: 5-maydagi radar tasviri 1-maydagi yorilishdan 4 kun keyingi holatni ko\'rsatadi.',
+      lim2: '1 kunlik tekshiruv farqi: Sentinel-2 tekshiruv nuqtalari 4-mayda, Sentinel-1 radar esa 5-mayda olingan.',
+      lim3: 'Daraxt va binolar ta\'siri: Suv ichidagi daraxt, ekin va devorlar radar signalini kuchli qaytarib, sayoz suvni yashirishi mumkin (4 ta nuqta).',
+      lim4: 'May oyidagi sug\'orish: Paxta va bug\'doy dalalarini sug\'orish tuproqni namlab, chegaraviy noaniqlik tug\'diradi (FL-012 joyida tekshirish uchun belgilangan).',
+      extTitle: 'Tayyor fayllar (outputs/) va Galileo GNSS',
+      extBody: 'Barcha 7 ta majburiy fayl outputs/ papkasida EPSG:32642 tizimida tayyor. Joyiga chiqib tekshirishda Yevropa Ittifoqining Galileo HAS (<20 sm aniqlik) va OSNMA xizmatlaridan foydalanish tavsiya etiladi.'
+    }
+  };
+
+  const TYPE_LABELS = {
+    en: { road: 'Blocked Road', settlement_edge: 'Settlement Risk', cropland: 'Cropland Basin', mixed: 'Field Check' },
+    uz: { road: 'Yopiq yo\'l', settlement_edge: 'Aholi xavfi', cropland: 'Ekin maydoni', mixed: 'Tekshiruv zonasi' }
+  };
+
+  function translateReasonUz(text) {
+    if (currentLang !== 'uz') return text;
+    return text
+      .replace(/Potentially exposed (\w+) drivable road \(([^)]+)\): (\d+) m clipped inside new flood corridor/, 'Suv bosgan avtomobil yo\'li ($2, $1): $3 metr qismi suv ostida — yashil yo\'ldan aylanib o\'ting')
+      .replace(/Settlement margin \(WorldCover built-up ([\d.]+) ha within 30 m of ([\d.]+) ha floodwater\); verify potential double-bounce/, 'Aholi punkti cheti ($2 ga toshqin suviga 30 m yaqinlikda $1 ga uylar); birinchi navbatda tekshiring')
+      .replace(/Major contiguous flooded cropland basin \(([\d.]+) ha exposed cropland within 3x3 km sector\)/, 'Yirik yaxlit suv bosgan ekin maydoni (3×3 km sektorda $1 gektar dala)')
+      .replace(/Ambiguous shallow-flood vs\. May cotton\/wheat irrigation zone \(([\d.]+) ha near threshold margin\) requiring field check/, 'Sayoz toshqin yoki sug\'orilgan dala bo\'lishi mumkin bo\'lgan hudud ($1 ga) — joyida tekshirish kerak');
+  }
+
+  // KPIs
+  document.getElementById('kpi-1').textContent = D.metrics.newlyFloodedAreaHa.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ha';
+  document.getElementById('kpi-2').textContent = D.metrics.exposedCroplandHa.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' ha';
+  document.getElementById('kpi-3').textContent = D.metrics.exposedDrivableRoadsKm.toFixed(2) + ' km';
+  document.getElementById('kpi-4').textContent = D.metrics.exposedAllRoadsKm.toFixed(2) + ' km';
+
+  function renderPrioritySites() {
+    const list = document.getElementById('site-list');
+    list.innerHTML = '';
+    D.priorityLocations.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'site-row' + (selectedSiteId === p.location_id ? ' selected' : '');
+      row.id = 'site-' + p.location_id;
+      row.onclick = () => focusSite(p);
+      row.innerHTML = `
+        <div class="site-head">
+          <span class="site-rank">
+            <span class="rank-num ${p.asset_type}">${p.priority_rank}</span>
+            ${p.location_id}
+          </span>
+          <span class="site-type">${TYPE_LABELS[currentLang][p.asset_type] || p.asset_type}</span>
+        </div>
+        <div class="site-desc">${translateReasonUz(p.priority_reason)}</div>
+        <div class="site-coords">${p.lat.toFixed(4)}°N, ${p.lon.toFixed(4)}°E • ${p.confidence}</div>
+      `;
+      list.appendChild(row);
+    });
+  }
+  renderPrioritySites();
+
+  // Roads Report Table
+  const roadsTbody = document.getElementById('rep-roads-tbody');
+  D.roadsByClass.forEach(r => {
+    const pct = r.total_aoi_km > 0 ? Math.min(100, (r.exposed_km / r.total_aoi_km) * 100) : 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><code>${r.highway}</code></td>
+      <td>${r.is_drivable ? '<b style="color:var(--ok)">Yes (Drivable)</b>' : '<span style="color:var(--text-muted)">No (Non-drivable)</span>'}</td>
+      <td><b>${Number(r.exposed_km).toFixed(3)} km</b></td>
+      <td>${r.total_aoi_km.toFixed(2)} km</td>
+      <td>
+        <div style="display:flex; align-items:center; gap:8px">
+          <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${r.is_drivable ? 'var(--road)' : 'var(--track)'}"></div></div>
+          <span style="font-size:11.5px; color:var(--text-muted)">${pct.toFixed(1)}%</span>
+        </div>
+      </td>
+    `;
+    roadsTbody.appendChild(tr);
+  });
+
+  // Validation Table
+  function renderValidationTable(filterCat = 'all') {
+    const tbody = document.getElementById('val-full-tbody');
+    tbody.innerHTML = '';
+    const badgeColor = {
+      correctly_detected_flooding: '#dcfce7;color:#166534',
+      false_positives: '#fee2e2;color:#991b1b',
+      missed_flooding: '#fef3c7;color:#92400e',
+      correctly_non_flooded: '#f1f5f9;color:#334155',
+      uncertain_cases: '#f3e8ff;color:#6b21a8'
+    };
+    (D.validationPoints || []).filter(v => filterCat === 'all' || v.category === filterCat).forEach(v => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><b>${v.point_id}</b></td>
+        <td><code>${v.suggested_label}</code></td>
+        <td><code>${v.model_output}</code></td>
+        <td><span style="padding:2px 7px; border-radius:4px; font-size:11.5px; font-weight:600; background:${badgeColor[v.category]}">${v.category.replace(/_/g, ' ')}</span></td>
+        <td style="font-family:Consolas,monospace; font-size:12px">${v.pre_vv_db} → ${v.post_vv_db} (${v.delta_vv_db > 0 ? '+' : ''}${v.delta_vv_db})</td>
+        <td style="color:var(--text-secondary); font-size:12px">${v.notes}</td>
+        <td><button class="btn-outline" onclick="jumpToValPoint('${v.point_id}')">Locate</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+  renderValidationTable('all');
+  function filterVal(cat, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderValidationTable(cat);
+  }
+
+  // ========================================================================
+  // ZERO-CORS INTERACTIVE 2D GIS MAP ENGINE (Always works on file:/// & Web!)
+  // ========================================================================
+  const gisCanvas = document.getElementById('gis-canvas');
+  const ctx = gisCanvas.getContext('2d');
+  const imgs = {};
+  const mapView = { zoom: 1.0, panX: 0, panY: 0, hitPins: [], hitVals: [] };
+
+  const [lonMin, latMax] = D.rasterBounds[0];
+  const [lonMax, latMin] = D.rasterBounds[2];
+
+  // Load all embedded base64 layers (zero network or CORS failure possible)
+  [
+    ['albedo', S3D.textures.albedo],
+    ['pre', OVL.preSar],
+    ['post', OVL.postSar],
+    ['flood', OVL.floodPng],
+    ['perm', OVL.permPng],
+    ['crop', OVL.cropPng]
+  ].forEach(([name, src]) => {
+    const im = new Image();
+    im.onload = () => { imgs[name] = im; drawMap(); };
+    im.src = src;
+  });
+
+  function getTransform(cssW, cssH) {
+    const iw = imgs.post ? imgs.post.width : 1451;
+    const ih = imgs.post ? imgs.post.height : 1509;
+    const baseScale = Math.min((cssW - 64) / iw, (cssH - 64) / ih);
+    const scale = baseScale * mapView.zoom;
+    const dw = iw * scale, dh = ih * scale;
+    const ox = (cssW - dw) / 2 + mapView.panX;
+    const oy = (cssH - dh) / 2 + mapView.panY;
+    return { ox, oy, dw, dh, scale };
+  }
+
+  function drawMap() {
+    const stage = document.getElementById('map-stage');
+    const cssW = stage.clientWidth, cssH = stage.clientHeight;
+    if (cssW < 10 || cssH < 10) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (gisCanvas.width !== Math.floor(cssW * dpr) || gisCanvas.height !== Math.floor(cssH * dpr)) {
+      gisCanvas.width = Math.floor(cssW * dpr);
+      gisCanvas.height = Math.floor(cssH * dpr);
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    // Clean cartographic surround background
+    ctx.fillStyle = '#dde5ee';
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    if (!imgs.post || !imgs.albedo) { ctx.restore(); return; }
+
+    const { ox, oy, dw, dh } = getTransform(cssW, cssH);
+    const toXY = (lon, lat) => [
+      ox + ((lon - lonMin) / (lonMax - lonMin)) * dw,
+      oy + ((latMax - lat) / (latMax - latMin)) * dh
+    ];
+
+    // Subtle drop shadow under map sheet
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(ox, oy, dw, dh);
+    ctx.restore();
+
+    const basePre  = basemapMode === 'natural' ? imgs.albedo : imgs.pre;
+    const basePost = basemapMode === 'natural' ? imgs.albedo : imgs.post;
+    const splitX = cssW * (splitPct / 100);
+
+    // 1. Draw Basemap (Post, Pre, or Split)
+    if (compareMode === 'pre') {
+      ctx.drawImage(basePre, ox, oy, dw, dh);
+    } else if (compareMode === 'post') {
+      ctx.drawImage(basePost, ox, oy, dw, dh);
+    } else {
+      ctx.drawImage(basePost, ox, oy, dw, dh);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, splitX, cssH); ctx.clip();
+      ctx.drawImage(imgs.pre, ox, oy, dw, dh);
+      ctx.restore();
+    }
+
+    // 2. Permanent Water (Sardoba Reservoir & Canals)
+    if (document.getElementById('lyr-perm').checked && imgs.perm) {
+      ctx.drawImage(imgs.perm, ox, oy, dw, dh);
+    }
+
+    // Helper to clip right half when in Split mode
+    const withPostClip = fn => {
+      if (compareMode === 'pre') return;
+      if (compareMode === 'split') {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(splitX, 0, cssW - splitX, cssH); ctx.clip();
+        fn();
+        ctx.restore();
+      } else {
+        fn();
+      }
+    };
+
+    // 3. New Flood Extent & Exposed Cropland
+    withPostClip(() => {
+      if (document.getElementById('lyr-flood').checked && imgs.flood) {
+        ctx.drawImage(imgs.flood, ox, oy, dw, dh);
+      }
+      if (document.getElementById('lyr-crop').checked && imgs.crop) {
+        ctx.drawImage(imgs.crop, ox, oy, dw, dh);
+      }
+    });
+
+    // 4. Open Safe Roads (Green — 525.5 km from S3D.safeRoads in scene coords!)
+    if (document.getElementById('lyr-safe-rd').checked && S3D && S3D.safeRoads) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(ox, oy, dw, dh); ctx.clip();
+      ctx.strokeStyle = '#16a34a';
+      ctx.lineCap = 'round';
+      for (const seg of S3D.safeRoads) {
+        ctx.lineWidth = seg.major ? Math.max(1.8, 1.3 * Math.sqrt(mapView.zoom)) : Math.max(1.0, 0.85 * Math.sqrt(mapView.zoom));
+        ctx.beginPath();
+        seg.pts.forEach(([sx, sy], idx) => {
+          const px = ox + (sx / S3D.sceneWidthKm + 0.5) * dw;
+          const py = oy + (0.5 - sy / S3D.sceneHeightKm) * dh;
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 5. Flooded / Blocked Roads (Red) & Farm Tracks (Orange)
+    const showDriv = document.getElementById('lyr-road-driv').checked;
+    const showTrk  = document.getElementById('lyr-road-trk').checked;
+    if (showDriv || showTrk) {
+      withPostClip(() => {
+        D.exposedRoads.features.forEach(f => {
+          const driv = f.properties.is_drivable;
+          if ((driv && !showDriv) || (!driv && !showTrk)) return;
+          ctx.strokeStyle = driv ? '#dc2626' : '#d97706';
+          ctx.lineWidth = driv ? Math.max(2.6, 2.0 * Math.sqrt(mapView.zoom)) : 1.2;
+          f.geometry.coordinates.forEach(line => {
+            ctx.beginPath();
+            line.forEach(([lon, lat], idx) => {
+              const [px, py] = toXY(lon, lat);
+              if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+          });
+        });
+      });
+    }
+
+    // 6. Coordinate Graticule Ticks & Pilot Boundary Frame
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(ox, oy, dw, dh);
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '10.5px Consolas, monospace';
+    for (let lon = 68.25; lon <= 68.551; lon += 0.10) {
+      const [gx] = toXY(lon, latMax);
+      if (gx > ox + 20 && gx < ox + dw - 20) {
+        ctx.strokeStyle = 'rgba(15,23,42,0.12)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(gx, oy); ctx.lineTo(gx, oy + dh); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillText(lon.toFixed(2) + '°E', gx, oy - 6);
+      }
+    }
+    for (let lat = 40.40; lat <= 40.601; lat += 0.05) {
+      const [, gy] = toXY(lonMin, lat);
+      if (gy > oy + 14 && gy < oy + dh - 14) {
+        ctx.strokeStyle = 'rgba(15,23,42,0.12)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + dw, gy); ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText(lat.toFixed(2) + '°N', ox - 6, gy + 3);
+      }
+    }
+
+    // 7. 36 Validation Points
+    mapView.hitVals = [];
+    if (document.getElementById('lyr-val').checked) {
+      const vColors = {
+        correctly_detected_flooding: '#16a34a',
+        false_positives: '#dc2626',
+        missed_flooding: '#d97706',
+        correctly_non_flooded: '#475569',
+        uncertain_cases: '#7c3aed'
+      };
+      (D.validationPoints || []).forEach(v => {
+        const [px, py] = toXY(v.lon, v.lat);
+        mapView.hitVals.push({ x: px, y: py, v });
+        ctx.fillStyle = vColors[v.category] || '#334155';
+        ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.stroke();
+      });
+    }
+
+    // 8. Priority Inspection Pins (1..12)
+    mapView.hitPins = [];
+    D.priorityLocations.forEach(p => {
+      const [px, py] = toXY(p.lon, p.lat);
+      mapView.hitPins.push({ x: px, y: py, p });
+      const isSel = selectedSiteId === p.location_id;
+      if (isSel) {
+        ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(px, py, 15, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = p.asset_type === 'road' ? '#dc2626' : (p.asset_type === 'settlement_edge' ? '#d97706' : '#1d4ed8');
+      ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10.5px Segoe UI, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(p.priority_rank), px, py);
+    });
+
+    // 9. Scale Bar (5 km) in top-right area when inspector closed
+    const pxPerKm = dw / 29.03;
+    const barKm = mapView.zoom > 2.2 ? 2 : 5;
+    const barPx = barKm * pxPerKm;
+    const bx = cssW - barPx - 20, by = cssH - 48;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(bx - 8, by - 16, barPx + 16, 24);
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 4); ctx.lineTo(bx, by + 2);
+    ctx.lineTo(bx + barPx, by + 2); ctx.lineTo(bx + barPx, by - 4);
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a'; ctx.font = '600 10.5px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(barKm + ' km', bx + barPx / 2, by - 6);
+
+    ctx.restore();
+  }
+
+  // Pan (both Left Drag & Right Drag work cleanly on 2D map!), Cursor Zoom & Click Hit-Testing
+  let draggingMap = false, movedPx = 0, lastX = 0, lastY = 0;
+  gisCanvas.addEventListener('contextmenu', e => e.preventDefault());
+  gisCanvas.addEventListener('mousedown', e => {
+    draggingMap = true; movedPx = 0; lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { draggingMap = false; });
+  window.addEventListener('mousemove', e => {
+    const r = gisCanvas.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (mx >= 0 && my >= 0 && mx <= r.width && my <= r.height && imgs.post) {
+      const { ox, oy, dw, dh } = getTransform(r.width, r.height);
+      const lon = lonMin + ((mx - ox) / dw) * (lonMax - lonMin);
+      const lat = latMax - ((my - oy) / dh) * (latMax - latMin);
+      if (lon >= 68.1 && lon <= 68.7 && lat >= 40.25 && lat <= 40.7) {
+        document.getElementById('coords-bar').textContent = `${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E`;
+      }
+    }
+    if (!draggingMap) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    movedPx += Math.hypot(dx, dy);
+    mapView.panX += dx; mapView.panY += dy;
+    lastX = e.clientX; lastY = e.clientY;
+    drawMap();
+  });
+
+  gisCanvas.addEventListener('click', e => {
+    if (movedPx > 5) return;
+    const r = gisCanvas.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    for (const item of mapView.hitPins) {
+      if (Math.hypot(mx - item.x, my - item.y) <= 13) { focusSite(item.p); return; }
+    }
+    for (const item of mapView.hitVals) {
+      if (Math.hypot(mx - item.x, my - item.y) <= 9) {
+        const v = item.v;
+        showInspector(
+          `${v.point_id} — ${v.category.replace(/_/g, ' ')}`,
+          `Reference: ${v.suggested_label} | Map Output: ${v.model_output}`,
+          `Pre VV: ${v.pre_vv_db} dB → Post VV: ${v.post_vv_db} dB (Δ = ${v.delta_vv_db} dB). ${v.notes}`
+        );
+        return;
+      }
+    }
+  });
+
+  gisCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = gisCanvas.getBoundingClientRect();
+    const mx = e.clientX - r.left - r.width / 2;
+    const my = e.clientY - r.height / 2 - r.top;
+    const factor = e.deltaY < 0 ? 1.2 : 0.83;
+    const newZoom = Math.max(0.85, Math.min(9.0, mapView.zoom * factor));
+    const ratio = newZoom / mapView.zoom;
+    mapView.panX = mx - (mx - mapView.panX) * ratio;
+    mapView.panY = my - (my - mapView.panY) * ratio;
+    mapView.zoom = newZoom;
+    drawMap();
+  }, { passive: false });
+
+  window.addEventListener('resize', drawMap);
+
+  function zoomBy(factor) {
+    const newZoom = Math.max(0.85, Math.min(9.0, mapView.zoom * factor));
+    const ratio = newZoom / mapView.zoom;
+    mapView.panX *= ratio; mapView.panY *= ratio;
+    mapView.zoom = newZoom;
+    drawMap();
+  }
+  function fitFullAOI() {
+    selectedSiteId = null;
+    closeInspector();
+    renderPrioritySites();
+    mapView.zoom = 1.0; mapView.panX = 0; mapView.panY = 0;
+    drawMap();
+  }
+  function setBasemap(mode) {
+    basemapMode = mode;
+    document.getElementById('base-nat').classList.toggle('active', mode === 'natural');
+    document.getElementById('base-sar').classList.toggle('active', mode === 'sar');
+    drawMap();
+  }
+
+  // Split Wipe Drag
+  const splitLine = document.getElementById('split-line');
+  let dragSplit = false;
+  splitLine.addEventListener('mousedown', e => { e.stopPropagation(); dragSplit = true; });
+  window.addEventListener('mouseup', () => { dragSplit = false; });
+  window.addEventListener('mousemove', e => {
+    if (!dragSplit) return;
+    const r = document.getElementById('map-stage').getBoundingClientRect();
+    splitPct = Math.max(8, Math.min(92, ((e.clientX - r.left) / r.width) * 100));
+    splitLine.style.left = splitPct + '%';
+    drawMap();
+  });
+
+  function setCompareMode(mode) {
+    compareMode = mode;
+    ['post','pre','split'].forEach(m => document.getElementById('mode-' + m).classList.toggle('active', m === mode));
+    const capKey = mode === 'post' ? 'captionPost' : (mode === 'pre' ? 'captionPre' : 'captionSplit');
+    document.getElementById('mode-caption').textContent = I18N[currentLang][capKey];
+    const isSplit = mode === 'split';
+    splitLine.style.display = isSplit ? 'block' : 'none';
+    document.getElementById('badge-before').style.display = isSplit ? 'block' : 'none';
+    document.getElementById('badge-after').style.display = isSplit ? 'block' : 'none';
+    drawMap();
+  }
+
+  function focusSite(p) {
+    selectedSiteId = p.location_id;
+    renderPrioritySites();
+    showInspector(
+      `#${p.priority_rank} • ${p.location_id} (${TYPE_LABELS[currentLang][p.asset_type] || p.asset_type})`,
+      translateReasonUz(p.priority_reason),
+      `Lat ${p.lat.toFixed(5)}°N, Lon ${p.lon.toFixed(5)}°E • Confidence: ${p.confidence}. ${p.notes}`
+    );
+    const stage = document.getElementById('map-stage');
+    mapView.zoom = 3.0;
+    const { dw, dh } = getTransform(stage.clientWidth, stage.clientHeight);
+    const rx = (p.lon - lonMin) / (lonMax - lonMin) - 0.5;
+    const ry = (latMax - p.lat) / (latMax - latMin) - 0.5;
+    mapView.panX = -rx * dw;
+    mapView.panY = -ry * dh;
+    drawMap();
+  }
+
+  function jumpToValPoint(pointId) {
+    const v = (D.validationPoints || []).find(x => x.point_id === pointId);
+    if (!v) return;
+    openView('map', document.querySelector('.nav-tab'));
+    document.getElementById('lyr-val').checked = true;
+    showInspector(
+      `${v.point_id} — ${v.category.replace(/_/g, ' ')}`,
+      `Reference: ${v.suggested_label} | Map Output: ${v.model_output}`,
+      `Pre VV: ${v.pre_vv_db} dB → Post VV: ${v.post_vv_db} dB (Δ = ${v.delta_vv_db} dB). ${v.notes}`
+    );
+    const stage = document.getElementById('map-stage');
+    mapView.zoom = 2.8;
+    const { dw, dh } = getTransform(stage.clientWidth, stage.clientHeight);
+    mapView.panX = -((v.lon - lonMin) / (lonMax - lonMin) - 0.5) * dw;
+    mapView.panY = -((latMax - v.lat) / (latMax - latMin) - 0.5) * dh;
+    drawMap();
+  }
+
+  function showInspector(title, reason, notes) {
+    document.getElementById('insp-title').textContent = title;
+    document.getElementById('insp-reason').textContent = reason;
+    document.getElementById('insp-notes').textContent = notes;
+    document.getElementById('inspector-card').style.display = 'block';
+  }
+  function closeInspector() { document.getElementById('inspector-card').style.display = 'none'; }
+
+  function openView(name, btn) {
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    if (name === 'map') setTimeout(drawMap, 20);
+    if (name === 'diorama') {
+      const ifr = document.getElementById('sim-iframe');
+      if (ifr && !ifr.getAttribute('src')) {
+        ifr.onload = () => { if (ifr.contentWindow) ifr.contentWindow.postMessage({ lang: currentLang }, '*'); };
+        ifr.setAttribute('src', ifr.getAttribute('data-src'));
+      }
+    }
+  }
+
+  function setLang(lang) {
+    currentLang = lang;
+    document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+    document.getElementById('lang-uz').classList.toggle('active', lang === 'uz');
+    const dict = I18N[lang];
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (dict[k]) el.textContent = dict[k];
+    });
+    setCompareMode(compareMode);
+    renderPrioritySites();
+    const simFrame = document.querySelector('#view-diorama iframe');
+    if (simFrame && simFrame.contentWindow) simFrame.contentWindow.postMessage({ lang }, '*');
+  }
+
+  function downloadPriorityCSV() {
+    const cols = ['location_id','lat','lon','asset_type','priority_rank','priority_reason','confidence','notes'];
+    const lines = [cols.join(',')].concat(D.priorityLocations.map(p =>
+      cols.map(c => `"${String(p[c] ?? '').replace(/"/g, '""')}"`).join(',')
+    ));
+    triggerDownload('priority_locations.csv', lines.join('\n'));
+  }
+
+  function downloadValidationCSV() {
+    const cols = ['point_id','suggested_label','model_output','category','lat','lon','delta_vv_db','notes'];
+    const lines = [cols.join(',')].concat((D.validationPoints || []).map(p =>
+      cols.map(c => `"${String(p[c] ?? '').replace(/"/g, '""')}"`).join(',')
+    ));
+    triggerDownload('validation_results.csv', lines.join('\n'));
+  }
+
+  function triggerDownload(filename, content) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8;' }));
+    a.download = filename;
+    a.click();
+  }
+</script>
+</body>
+</html>

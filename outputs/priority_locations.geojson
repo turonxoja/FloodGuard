@@ -1,0 +1,252 @@
+{
+  "type": "FeatureCollection",
+  "name": "priority_locations",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-001",
+        "lat": 40.508375,
+        "lon": 68.553843,
+        "asset_type": "road",
+        "priority_rank": 1,
+        "priority_reason": "Potentially exposed trunk drivable road (A373a Toshkent-Jizzax road): 684 m clipped inside new flood corridor",
+        "confidence": "high",
+        "notes": "S1A 2020-05-05 dVV=-7.8 dB; indicative OSM geometry, surface=asphalt"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.553843,
+          40.508375
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-002",
+        "lat": 40.60049,
+        "lon": 68.518546,
+        "asset_type": "settlement_edge",
+        "priority_rank": 2,
+        "priority_reason": "Settlement margin (WorldCover built-up 4.96 ha within 30 m of 49.7 ha floodwater); verify potential double-bounce",
+        "confidence": "medium",
+        "notes": "S1A 2020-05-05; inspect structures & drainage embankments on ground (radar double-bounce may mask water)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.518546,
+          40.60049
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-003",
+        "lat": 40.501562,
+        "lon": 68.517438,
+        "asset_type": "road",
+        "priority_rank": 3,
+        "priority_reason": "Potentially exposed secondary drivable road (D045): 1123 m clipped inside new flood corridor",
+        "confidence": "medium",
+        "notes": "S1A 2020-05-05 dVV=-3.3 dB; indicative OSM geometry"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.517438,
+          40.501562
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-004",
+        "lat": 40.557361,
+        "lon": 68.526587,
+        "asset_type": "road",
+        "priority_rank": 4,
+        "priority_reason": "Potentially exposed unclassified drivable road (OSM #212456697): 4854 m clipped inside new flood corridor",
+        "confidence": "high",
+        "notes": "S1A 2020-05-05 dVV=-7.3 dB; indicative OSM geometry"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.526587,
+          40.557361
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-005",
+        "lat": 40.605073,
+        "lon": 68.555053,
+        "asset_type": "settlement_edge",
+        "priority_rank": 5,
+        "priority_reason": "Settlement margin (WorldCover built-up 3.57 ha within 30 m of 35.6 ha floodwater); verify potential double-bounce",
+        "confidence": "medium",
+        "notes": "S1A 2020-05-05; inspect structures & drainage embankments on ground (radar double-bounce may mask water)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.555053,
+          40.605073
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-006",
+        "lat": 40.418718,
+        "lon": 68.409333,
+        "asset_type": "cropland",
+        "priority_rank": 6,
+        "priority_reason": "Major contiguous flooded cropland basin (171 ha exposed cropland within 3x3 km sector)",
+        "confidence": "high",
+        "notes": "ESA WorldCover 2020 class 40; S1A 2020-05-05 centroid dVV=-5 dB"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.409333,
+          40.418718
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-007",
+        "lat": 40.57806,
+        "lon": 68.545936,
+        "asset_type": "road",
+        "priority_rank": 7,
+        "priority_reason": "Potentially exposed unclassified drivable road (OSM #191943910): 3464 m clipped inside new flood corridor",
+        "confidence": "high",
+        "notes": "S1A 2020-05-05 dVV=-6.2 dB; indicative OSM geometry"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.545936,
+          40.57806
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-008",
+        "lat": 40.51511,
+        "lon": 68.482891,
+        "asset_type": "settlement_edge",
+        "priority_rank": 8,
+        "priority_reason": "Settlement margin (WorldCover built-up 3.29 ha within 30 m of 58.5 ha floodwater); verify potential double-bounce",
+        "confidence": "medium",
+        "notes": "S1A 2020-05-05; inspect structures & drainage embankments on ground (radar double-bounce may mask water)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.482891,
+          40.51511
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-009",
+        "lat": 40.443656,
+        "lon": 68.522551,
+        "asset_type": "cropland",
+        "priority_rank": 9,
+        "priority_reason": "Major contiguous flooded cropland basin (91.8 ha exposed cropland within 3x3 km sector)",
+        "confidence": "high",
+        "notes": "ESA WorldCover 2020 class 40; S1A 2020-05-05 centroid dVV=-5.6 dB"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.522551,
+          40.443656
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-010",
+        "lat": 40.620962,
+        "lon": 68.425896,
+        "asset_type": "road",
+        "priority_rank": 10,
+        "priority_reason": "Potentially exposed secondary drivable road (KZ13-02): 239 m clipped inside new flood corridor",
+        "confidence": "high",
+        "notes": "S1A 2020-05-05 dVV=-5.1 dB; indicative OSM geometry"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.425896,
+          40.620962
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-011",
+        "lat": 40.518408,
+        "lon": 68.305049,
+        "asset_type": "cropland",
+        "priority_rank": 11,
+        "priority_reason": "Major contiguous flooded cropland basin (80.4 ha exposed cropland within 3x3 km sector)",
+        "confidence": "high",
+        "notes": "ESA WorldCover 2020 class 40; S1A 2020-05-05 centroid dVV=-7.8 dB"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.305049,
+          40.518408
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "location_id": "FL-012",
+        "lat": 40.486538,
+        "lon": 68.371689,
+        "asset_type": "mixed",
+        "priority_rank": 12,
+        "priority_reason": "Ambiguous shallow-flood vs. May cotton/wheat irrigation zone (8.3 ha near threshold margin) requiring field check",
+        "confidence": "uncertain",
+        "notes": "Moderate SAR drop (-1.8 to -2.8 dB); prioritize field / optical / Galileo GNSS verification"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          68.371689,
+          40.486538
+        ]
+      }
+    }
+  ]
+}

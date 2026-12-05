@@ -1,0 +1,13 @@
+{
+  "name": "floodguard-sardoba",
+  "version": "1.0.0",
+  "description": "Uzspace Hackathon Challenge 1 — Sardoba Dam Breach Flood Impact Analysis & 3D Interactive Dashboard",
+  "private": false,
+  "scripts": {
+    "analyze": "node scripts/run_analysis.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT"
+}

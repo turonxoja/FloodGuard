@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sardoba 3D Flood & Rescue Simulation</title>
+  <script src="sim3d_data.js"></script>
+  <style>
+    :root {
+      --surface: rgba(255, 255, 255, 0.95);
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --safe: #16a34a;
+      --danger: #dc2626;
+      --warn: #ea580c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      background: #d6e4f2;
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    #stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    /* Left Rescuer Command Panel */
+    .rescue-panel {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 322px;
+      max-height: calc(100vh - 135px);
+      overflow-y: auto;
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 15px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .rescue-panel h3 { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .rescue-panel p.sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+    .legend-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .leg-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+    .leg-left { display: flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 500; }
+    .line-icon { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+    .box-icon { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    .hotspot-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.4px; color: var(--muted); margin-bottom: 2px;
+    }
+    .hotspot-list { display: flex; flex-direction: column; gap: 5px; }
+    .hs-btn {
+      text-align: left; border: 1px solid #e2e8f0; background: #ffffff;
+      border-radius: 6px; padding: 7px 9px; cursor: pointer; transition: 0.12s;
+    }
+    .hs-btn:hover { border-color: var(--primary); background: #eff6ff; }
+    .hs-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
+    .hs-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
+    /* Top-Right Controls */
+    .top-right-bar {
+      position: absolute; top: 14px; right: 14px; z-index: 10;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    .mouse-guide {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+      padding: 6px 11px; font-size: 11.5px; color: var(--text);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .cam-btns { display: flex; gap: 6px; }
+    .sm-btn {
+      border: 1px solid var(--border); background: var(--surface); padding: 5px 10px;
+      border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--text); cursor: pointer;
+    }
+    .sm-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* 3D Floating Callout Labels */
+    #labels-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+    .pin3d {
+      position: absolute; transform: translate(-50%, -100%);
+      pointer-events: auto; cursor: pointer;
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      padding: 4px 8px; border-radius: 5px; font-size: 11px; font-weight: 600;
+      white-space: nowrap; border: 1.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.28); transition: transform 0.1s;
+    }
+    .pin3d:hover { transform: translate(-50%, -106%) scale(1.06); z-index: 9; }
+    .pin3d::after {
+      content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+      border-width: 6px 5px 0 5px; border-style: solid;
+      border-color: #fff transparent transparent transparent;
+    }
+    .pin3d.road { background: #dc2626; }
+    .pin3d.settle { background: #d97706; }
+    .pin3d.breach { background: #0f172a; border-color: #38bdf8; }
+    .pin3d.crop { background: #1d4ed8; }
+
+    /* Bottom Mode & Timeline Bar */
+    .timeline-bar {
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+      width: min(820px, calc(100% - 28px));
+      background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 16px; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.15);
+      z-index: 10; display: flex; flex-direction: column; gap: 8px;
+    }
+    .mode-pills {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    }
+    .mode-pill {
+      border: 1px solid #cbd5e1; background: #f8fafc; color: var(--muted);
+      padding: 6px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-align: center; transition: 0.15s;
+    }
+    .mode-pill:hover { border-color: var(--primary); color: var(--text); }
+    .mode-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .tl-head { display: flex; align-items: center; gap: 12px; }
+    .play-btn {
+      border: none; background: #0f172a; color: #fff; font-weight: 600;
+      font-size: 12px; padding: 6px 13px; border-radius: 6px; cursor: pointer; min-width: 102px;
+    }
+    .tl-status { font-size: 12.5px; font-weight: 600; flex: 1; color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="glcanvas"></canvas>
+  <div id="labels-layer"></div>
+
+  <!-- Left Rescuer Panel -->
+  <aside class="rescue-panel">
+    <div>
+      <h3 id="ui-title">Rescue Operations 3D View</h3>
+      <p class="sub" id="ui-sub">
+        Real-time dam-breach flood surge, 5 May satellite impact state, and present-day terrain view.
+      </p>
+    </div>
+
+    <div class="legend-box">
+      <div class="leg-row">
+        <label class="leg-left"><input type="checkbox" id="chk-safe-rd" checked /> <span class="line-icon" style="background:var(--safe)"></span> <span id="lbl-safe-rd">Open Safe Roads</span></label>
+        <span style="color:var(--muted);font-size:11px">525.5 km</span>
+      </div>
+      <div class="leg-row">
+        <label class="leg-left"><input type="checkbox" id="chk-exp-rd" checked /> <span class="line-icon" style="background:var(--danger)"></span> <span id="lbl-exp-rd">Flooded / Blocked Roads</span></label>
+        <span style="color:var(--danger);font-weight:700;font-size:11px">38.12 km</span>
+      </div>
+      <div class="leg-row">
+        <label class="leg-left"><input type="checkbox" id="chk-bldg" checked /> <span class="box-icon" style="background:var(--warn)"></span> <span id="lbl-bldg">Settlements & At-Risk Homes</span></label>
+        <span style="color:var(--muted);font-size:11px">7,195</span>
+      </div>
+      <div class="leg-row">
+        <label class="leg-left"><input type="checkbox" id="chk-crop" /> <span class="box-icon" style="background:#f59e0b"></span> <span id="lbl-crop">Exposed Cropland Tint</span></label>
+        <span style="color:var(--muted);font-size:11px">6,049 ha</span>
+      </div>
+      <div class="leg-row">
+        <label class="leg-left"><input type="checkbox" id="chk-tree" checked /> <span class="box-icon" style="background:#15803d"></span> <span id="lbl-tree">Trees & Shelterbelts</span></label>
+        <span style="color:var(--muted);font-size:11px">1,494</span>
+      </div>
+      <div class="leg-row">
+        <label class="leg-left"><input type="checkbox" id="chk-pins" checked onchange="updatePinsVisibility()" /> <span class="box-icon" style="background:#0f172a"></span> <span id="lbl-pins">3D Rescue Labels</span></label>
+      </div>
+    </div>
+
+    <div>
+      <div class="hotspot-title" id="ui-hs-hdr">Quick Fly-To Rescue Zones</div>
+      <div class="hotspot-list" id="hs-list"></div>
+    </div>
+  </aside>
+
+  <!-- Top Right Guide -->
+  <div class="top-right-bar">
+    <div class="mouse-guide" id="ui-mouse">
+      <b>Left Drag:</b> Rotate • <b>Right Drag:</b> Move (Pan) • <b>Wheel:</b> Zoom
+    </div>
+    <div class="cam-btns">
+      <button class="sm-btn" onclick="flyOverview()" id="btn-ov">Overview</button>
+      <button class="sm-btn" onclick="flyBreach()" id="btn-br">Dam Breach</button>
+      <button class="sm-btn" onclick="flyTopDown()" id="btn-td">Top Map</button>
+    </div>
+  </div>
+
+  <!-- Bottom 4-Mode Selector + Scrubber -->
+  <div class="timeline-bar">
+    <div class="mode-pills">
+      <button class="mode-pill" id="mp-pre" onclick="selectState('pre')">1. Pre-Breach (23 Apr)</button>
+      <button class="mode-pill active" id="mp-sim" onclick="selectState('sim')">2. ▶ Live Flood Surge</button>
+      <button class="mode-pill" id="mp-may5" onclick="selectState('may5')">3. 5 May Impact (Radar)</button>
+      <button class="mode-pill" id="mp-now" onclick="selectState('now')">4. Present State (Today)</button>
+    </div>
+    <div class="tl-head">
+      <button class="play-btn" id="btn-play" onclick="togglePlay()">⏸ Pause</button>
+      <div class="tl-status" id="tl-status">1 May 2020 — Sardoba Dam Breach Outflow Surge</div>
+      <input type="range" id="tl-slider" min="0" max="1000" value="340" style="width:240px" oninput="scrub(this.value)" />
+    </div>
+  </div>
+</div>
+
+<script>
+const S = window.FLOODGUARD_3D;
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+gl.getExtension('OES_element_index_uint');
+
+let lang = 'en';
+
+const CALLOUTS = [
+  {
+    key: 'breach', cls: 'breach', x: S.breachPoint.x, y: S.breachPoint.y, z: S.breachPoint.z + 0.35, zoomDist: 13.0,
+    en: '⚠ Dam Breach Origin (1 May)', uz: '⚠ To\'g\'on yorilgan joy (1-may)',
+    subEn: 'Sardoba Reservoir western embankment breach — surge origin',
+    subUz: 'Sardoba suv ombori g\'arbiy dambasi yorilgan nuqta'
+  },
+  {
+    key: 'fl1', cls: 'road', x: S.prioritySites[0].x, y: S.prioritySites[0].y, z: S.prioritySites[0].z + 0.3, zoomDist: 9.5,
+    en: '⛔ #1 Blocked: A373a Highway (684 m)', uz: '⛔ #1 Yopiq yo\'l: A373a trassasi (684 m)',
+    subEn: 'Main Toshkent–Jizzax asphalt trunk road crossed by floodwater; use green detour',
+    subUz: 'Toshkent–Jizzax asfalt magistral yo\'lini suv bosgan; yashil yo\'ldan aylanib o\'ting'
+  },
+  {
+    key: 'fl2', cls: 'settle', x: S.prioritySites[1].x, y: S.prioritySites[1].y, z: S.prioritySites[1].z + 0.3, zoomDist: 9.5,
+    en: '🏠 #2 Evacuation Check: Settlement Edge', uz: '🏠 #2 Aholi xavfi: Mahalla cheti',
+    subEn: '4.96 ha built-up homes within 30 m of 49.7 ha flood basin',
+    subUz: '50 ga toshqin suviga 30 metr yaqinlikdagi uylar — birinchi tekshiring'
+  },
+  {
+    key: 'fl3', cls: 'road', x: S.prioritySites[2].x, y: S.prioritySites[2].y, z: S.prioritySites[2].z + 0.3, zoomDist: 10.0,
+    en: '⛔ #3 Blocked: D045 Regional Road (1.1 km)', uz: '⛔ #3 Yopiq yo\'l: D045 yo\'li (1.1 km)',
+    subEn: '1,123 m of secondary road inside flood corridor',
+    subUz: 'D045 tumanlararo yo\'lining 1,1 km qismi suv ostida'
+  },
+  {
+    key: 'fl4', cls: 'road', x: S.prioritySites[3].x, y: S.prioritySites[3].y, z: S.prioritySites[3].z + 0.3, zoomDist: 11.0,
+    en: '⛔ #4 Rural Access Cut (4.85 km)', uz: '⛔ #4 Qishloq yo\'li uzilishi (4.85 km)',
+    subEn: '4,854 m inter-village drivable road flooded across northern plain',
+    subUz: 'Qishloqlararo yo\'lning 4,85 km qismi toshqin ostida'
+  },
+  {
+    key: 'fl6', cls: 'crop', x: S.prioritySites[5].x, y: S.prioritySites[5].y, z: S.prioritySites[5].z + 0.3, zoomDist: 13.0,
+    en: '🌾 #6 Flooded Cropland Basin (171 ha)', uz: '🌾 #6 Suv bosgan yirik dala (171 ga)',
+    subEn: 'Contiguous agricultural damage zone in central outflow corridor',
+    subUz: 'Markaziy oqim yo\'lidagi eng katta suv bosgan ekin maydoni'
+  }
+];
+
+const labelsLayer = document.getElementById('labels-layer');
+const hsList = document.getElementById('hs-list');
+const pinEls = [];
+
+function buildCalloutUI() {
+  labelsLayer.innerHTML = '';
+  hsList.innerHTML = '';
+  pinEls.length = 0;
+  const uz = lang === 'uz';
+  CALLOUTS.forEach(c => {
+    const pin = document.createElement('div');
+    pin.className = 'pin3d ' + c.cls;
+    pin.textContent = uz ? c.uz : c.en;
+    pin.onclick = () => flyToTarget(c.x, c.y, c.z, c.zoomDist);
+    labelsLayer.appendChild(pin);
+    pinEls.push({ el: pin, data: c });
+
+    const btn = document.createElement('button');
+    btn.className = 'hs-btn';
+    btn.onclick = () => flyToTarget(c.x, c.y, c.z, c.zoomDist);
+    btn.innerHTML = `<div class="hs-top"><span>${uz ? c.uz : c.en}</span><span>→</span></div><div class="hs-sub">${uz ? c.subUz : c.subEn}</div>`;
+    hsList.appendChild(btn);
+  });
+}
+buildCalloutUI();
+
+function updatePinsVisibility() {
+  labelsLayer.style.display = document.getElementById('chk-pins').checked ? 'block' : 'none';
+}
+
+window.addEventListener('message', e => {
+  if (e.data && e.data.lang) {
+    lang = e.data.lang;
+    const uz = lang === 'uz';
+    document.getElementById('ui-title').textContent = uz ? 'Qutqaruvchilar uchun 3D Simulyatsiya' : 'Rescue Operations 3D View';
+    document.getElementById('ui-sub').textContent = uz
+      ? 'To\'g\'on yorilishi, suv toshqin oqimi, 5-maydagi yopiq yo\'llar va hozirgi tiklangan holat.'
+      : 'Real-time dam-breach flood surge, 5 May satellite impact state, and present-day terrain view.';
+    document.getElementById('lbl-safe-rd').textContent = uz ? 'Ochiq xavfsiz yo\'llar' : 'Open Safe Roads';
+    document.getElementById('lbl-exp-rd').textContent = uz ? 'Suv bosgan yopiq yo\'llar' : 'Flooded / Blocked Roads';
+    document.getElementById('lbl-bldg').textContent = uz ? 'Uylar va xavf ostidagi mahallalar' : 'Settlements & At-Risk Homes';
+    document.getElementById('lbl-crop').textContent = uz ? 'Suv bosgan dalalar rangi' : 'Exposed Cropland Tint';
+    document.getElementById('lbl-tree').textContent = uz ? 'Daraxtlar va ihotazorlar' : 'Trees & Shelterbelts';
+    document.getElementById('lbl-pins').textContent = uz ? '3D yozuvli belgilar' : '3D Rescue Labels';
+    document.getElementById('ui-hs-hdr').textContent = uz ? 'Muhim nuqtalarga tez o\'tish' : 'Quick Fly-To Rescue Zones';
+    document.getElementById('ui-mouse').innerHTML = uz
+      ? '<b>Chap tugma:</b> Aylantirish • <b>O\'ng tugma:</b> Surish (Move) • <b>G\'ildirak:</b> Yaqinlashtirish'
+      : '<b>Left Drag:</b> Rotate • <b>Right Drag:</b> Move (Pan) • <b>Wheel:</b> Zoom';
+    document.getElementById('btn-ov').textContent = uz ? 'Umumiy' : 'Overview';
+    document.getElementById('btn-br').textContent = uz ? 'To\'g\'on' : 'Dam Breach';
+    document.getElementById('btn-td').textContent = uz ? 'Tepadan' : 'Top Map';
+    document.getElementById('mp-pre').textContent = uz ? '1. Toshqindan oldin' : '1. Pre-Breach (23 Apr)';
+    document.getElementById('mp-sim').textContent = uz ? '2. ▶ Toshqin oqimi' : '2. ▶ Live Flood Surge';
+    document.getElementById('mp-may5').textContent = uz ? '3. 5-may Zarar holati' : '3. 5 May Impact (Radar)';
+    document.getElementById('mp-now').textContent = uz ? '4. Hozirgi holati' : '4. Present State (Today)';
+    buildCalloutUI();
+    syncTimelineText();
+  }
+});
+
+// ============================================================================
+// Matrix & Camera Controls (Left = Orbit, Right = Screen-Aligned Ground Move)
+// ============================================================================
+function mat4Perspective(fovRad, aspect, near, far) {
+  const f = 1.0 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, (2 * far * near) * nf, 0
+  ]);
+}
+function mat4LookAt(eye, target, up) {
+  let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+  let zl = Math.hypot(zx, zy, zz); zx /= zl; zy /= zl; zz /= zl;
+  let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+  let xl = Math.hypot(xx, xy, xz); xx /= xl; xy /= xl; xz /= xl;
+  let yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  return new Float32Array([
+    xx, yx, zx, 0,
+    xy, yy, zy, 0,
+    xz, yz, zz, 0,
+    -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+    -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+    -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+    1
+  ]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 4; r++) {
+      o[c * 4 + r] = a[0 * 4 + r] * b[c * 4 + 0] + a[1 * 4 + r] * b[c * 4 + 1] + a[2 * 4 + r] * b[c * 4 + 2] + a[3 * 4 + r] * b[c * 4 + 3];
+    }
+  }
+  return o;
+}
+
+const cam = { yaw: -0.20, pitch: 0.64, dist: 38.0, tx: 0.6, ty: -1.8, tz: 0.35 };
+const camGoal = { ...cam };
+
+function flyToTarget(x, y, z, dist = 10.5) {
+  camGoal.tx = x; camGoal.ty = y; camGoal.tz = z;
+  camGoal.dist = dist;
+  camGoal.pitch = Math.max(0.48, Math.min(0.82, camGoal.pitch));
+}
+function flyOverview() {
+  camGoal.yaw = -0.20; camGoal.pitch = 0.64; camGoal.dist = 38.0; camGoal.tx = 0.6; camGoal.ty = -1.8; camGoal.tz = 0.35;
+}
+function flyBreach() {
+  flyToTarget(S.breachPoint.x, S.breachPoint.y + 2.2, S.breachPoint.z, 13.0);
+  camGoal.yaw = 0.08; camGoal.pitch = 0.52;
+}
+function flyTopDown() {
+  camGoal.yaw = 0.0; camGoal.pitch = 1.50; camGoal.dist = 36.0; camGoal.tx = 0.0; camGoal.ty = 0.0;
+}
+
+let dragBtn = -1, lx = 0, ly = 0;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => {
+  e.preventDefault();
+  dragBtn = (e.button === 2 || e.button === 1 || e.shiftKey) ? 2 : 0;
+  lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('mouseup', () => { dragBtn = -1; });
+window.addEventListener('mousemove', e => {
+  if (dragBtn === -1) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly;
+  lx = e.clientX; ly = e.clientY;
+  if (dragBtn === 2) {
+    const panScale = camGoal.dist * 0.00145;
+    const rightX = Math.cos(cam.yaw), rightY = Math.sin(cam.yaw);
+    const fwdX = -Math.sin(cam.yaw), fwdY = Math.cos(cam.yaw);
+    const shiftRight = -dx * panScale;
+    const shiftFwd = dy * panScale / Math.max(0.35, Math.sin(cam.pitch));
+    camGoal.tx = Math.max(-24, Math.min(24, camGoal.tx + rightX * shiftRight + fwdX * shiftFwd));
+    camGoal.ty = Math.max(-24, Math.min(24, camGoal.ty + rightY * shiftRight + fwdY * shiftFwd));
+    cam.tx = camGoal.tx; cam.ty = camGoal.ty;
+  } else {
+    camGoal.yaw -= dx * 0.006;
+    camGoal.pitch = Math.max(0.18, Math.min(1.53, camGoal.pitch + dy * 0.006));
+    cam.yaw = camGoal.yaw; cam.pitch = camGoal.pitch;
+  }
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  camGoal.dist = Math.max(5.5, Math.min(72.0, camGoal.dist * (e.deltaY > 0 ? 1.12 : 0.89)));
+}, { passive: false });
+
+// ============================================================================
+// SHADERS: 360° CIRCULAR MIST HORIZON + REALISTIC DAM-BREACH FLOOD SURGE
+// ============================================================================
+function compileProgram(vs, fs) {
+  const mk = (t, s) => {
+    const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh));
+    return sh;
+  };
+  const p = gl.createProgram();
+  gl.attachShader(p, mk(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  return p;
+}
+
+const progSky = compileProgram(`
+  attribute vec2 aQuad;
+  varying vec2 vScreen;
+  void main() {
+    vScreen = aQuad;
+    gl_Position = vec4(aQuad, 0.999, 1.0);
+  }
+`, `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  varying vec2 vScreen;
+  uniform float uTime;
+  uniform float uPitch;
+  uniform float uYaw;
+
+  float hash(vec2 p) {
+    p = fract(p * vec2(0.1031, 0.1030));
+    p += dot(p, p.yx + 33.33);
+    return fract((p.x + p.y) * p.x);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+
+  void main() {
+    float h = clamp(vScreen.y * 0.5 + 0.5 + (uPitch - 0.62) * 0.35, 0.0, 1.0);
+    vec3 horizon = vec3(0.84, 0.90, 0.96);
+    vec3 zenith  = vec3(0.50, 0.71, 0.92);
+    vec3 sky = mix(horizon, zenith, pow(h, 0.78));
+
+    if (h > 0.32) {
+      vec2 cuv = vec2(vScreen.x * 2.1 + uYaw * 0.8 + uTime * 0.014, h * 3.4);
+      float cl = noise(cuv * 2.4) * 0.6 + noise(cuv * 5.2) * 0.4;
+      float cloudAmt = smoothstep(0.56, 0.82, cl) * smoothstep(0.32, 0.75, h) * 0.34;
+      sky = mix(sky, vec3(0.98, 0.99, 1.0), cloudAmt);
+    }
+
+    vec2 sunPos = vec2(-0.52 - sin(uYaw) * 0.35, 0.66);
+    float dSun = length(vScreen - sunPos);
+    sky += vec3(1.0, 0.93, 0.76) * exp(-dSun * 5.2) * 0.32;
+    gl_FragColor = vec4(sky, 1.0);
+  }
+`);
+
+// Terrain Shader with 100% ROUND CIRCULAR HORIZON FADE (NO SQUARE AT ALL!)
+const progTerrain = compileProgram(`
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec2 aUV;
+  uniform mat4 uMVP;
+  varying vec3 vPos;
+  varying vec3 vNorm;
+  varying vec2 vUV;
+  void main() {
+    vPos = aPos;
+    vNorm = aNorm;
+    vUV = aUV;
+    gl_Position = uMVP * vec4(aPos, 1.0);
+  }
+`, `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  varying vec3 vPos;
+  varying vec3 vNorm;
+  varying vec2 vUV;
+  uniform sampler2D uAlbedo;
+  uniform sampler2D uPerm;
+  uniform sampler2D uFloodMask;
+  uniform sampler2D uSurge;
+  uniform sampler2D uArrival;
+  uniform sampler2D uCrop;
+  uniform vec3 uEye;
+  uniform float uWave;
+  uniform float uSurgeAmt;
+  uniform float uRecede;
+  uniform float uImpact;
+  uniform float uTime;
+  uniform float uShowCrop;
+
+  float hash(vec2 p) {
+    p = fract(p * vec2(0.1031, 0.1030));
+    p += dot(p, p.yx + 33.33);
+    return fract((p.x + p.y) * p.x);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  vec2 mirrorUV(vec2 uv) {
+    vec2 m = mod(uv, 2.0);
+    return clamp(1.0 - abs(m - 1.0), 0.001, 0.999);
+  }
+
+  void main() {
+    vec3 fogColor = vec3(0.84, 0.90, 0.96);
+
+    // PURE CIRCULAR RADIAL MIST FADE from center (0.5, 0.5) -> zero square corners!
+    float radial = length((vUV - vec2(0.5, 0.5)) * vec2(1.0, 1.04));
+    float circleFog = smoothstep(0.62, 1.24, radial);
+    if (circleFog >= 0.996) {
+      gl_FragColor = vec4(fogColor, 1.0);
+      return;
+    }
+
+    vec2 muv = mirrorUV(vUV);
+    vec2 tuv = vec2(muv.x, 1.0 - muv.y);
+
+    vec3 sunDir = normalize(vec3(-0.48, -0.52, 0.71));
+    float diff = max(0.40, dot(normalize(vNorm), sunDir));
+
+    vec2 cloudUV = vPos.xy * 0.10 + vec2(uTime * 0.018, uTime * 0.012);
+    float cShadow = 1.0 - 0.14 * smoothstep(0.52, 0.78, noise(cloudUV) * 0.65 + noise(cloudUV * 2.2) * 0.35);
+
+    vec3 col = texture2D(uAlbedo, tuv).rgb * diff * cShadow;
+
+    // Gentle atmospheric softening in outer ring
+    if (radial > 0.56) {
+      float lum = dot(col, vec3(0.3, 0.59, 0.11));
+      col = mix(col, vec3(lum) * 1.05, smoothstep(0.56, 1.05, radial) * 0.42);
+    }
+
+    // Inside AOI: wet soil darkening & post-flood moist silt trace
+    bool insideAOI = (vUV.x >= 0.0 && vUV.x <= 1.0 && vUV.y >= 0.0 && vUV.y <= 1.0);
+    if (insideAOI) {
+      float perm  = texture2D(uPerm, tuv).r;
+      float fCov  = texture2D(uFloodMask, tuv).r;
+      float surge = texture2D(uSurge, tuv).r;
+      float arr   = texture2D(uArrival, tuv).r;
+      float crop  = texture2D(uCrop, tuv).r;
+
+      float waveOn = smoothstep(arr - 0.045, arr + 0.008, uWave) * step(arr, 0.97) * (1.0 - uRecede);
+      float wet = max(smoothstep(0.2, 0.6, perm), max(fCov, surge * uSurgeAmt) * waveOn);
+      col *= (1.0 - 0.28 * wet);
+
+      if (uShowCrop > 0.5 && crop > 0.5 && fCov > 0.35 && uImpact > 0.01 && uRecede < 0.8) {
+        col = mix(col, vec3(0.94, 0.46, 0.08) * cShadow, uImpact * (1.0 - uRecede) * 0.70);
+      }
+    }
+
+    float camDistFog = smoothstep(58.0, 102.0, length(uEye - vPos));
+    float finalFog = clamp(max(circleFog, camDistFog), 0.0, 1.0);
+    gl_FragColor = vec4(mix(col, fogColor, finalFog), 1.0);
+  }
+`);
+
+// Realistic Dam-Breach Flood Water Shader (3D Rising Surge Crest + Silty Plume -> Calm Reflective River Blue)
+const progWater = compileProgram(`
+  attribute vec3 aPos;
+  attribute vec2 aUV;
+  uniform mat4 uMVP;
+  uniform sampler2D uArrival;
+  uniform float uWave;
+  uniform float uSurgeAmt;
+  uniform float uRecede;
+  uniform float uTime;
+  varying vec3 vPos;
+  varying vec2 vUV;
+  varying float vCrest;
+  void main() {
+    vec2 tuv = vec2(aUV.x, 1.0 - aUV.y);
+    float arr = texture2D(uArrival, tuv).r;
+    float frontDist = uWave - arr;
+    // Physical 3D surge crest: water surface swells upward right behind the rushing dam-break wave!
+    float crest = 0.0;
+    if (frontDist > -0.02 && frontDist < 0.14 && arr < 0.96) {
+      crest = sin(clamp((frontDist + 0.02) / 0.16, 0.0, 1.0) * 3.14159) * 0.085 * uSurgeAmt;
+    }
+    vCrest = crest;
+    vec3 p = aPos;
+    p.z += crest - uRecede * 0.04;
+    vPos = p;
+    vUV = aUV;
+    gl_Position = uMVP * vec4(p, 1.0);
+  }
+`, `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  varying vec3 vPos;
+  varying vec2 vUV;
+  varying float vCrest;
+  uniform sampler2D uPerm;
+  uniform sampler2D uFloodMask;
+  uniform sampler2D uSurge;
+  uniform sampler2D uArrival;
+  uniform sampler2D uDepth;
+  uniform sampler2D uCrop;
+  uniform vec3 uEye;
+  uniform float uWave;
+  uniform float uSurgeAmt;
+  uniform float uRecede;
+  uniform float uImpact;
+  uniform float uTime;
+  uniform float uShowCrop;
+
+  float hash(vec2 p) {
+    p = fract(p * vec2(0.1031, 0.1030));
+    p += dot(p, p.yx + 33.33);
+    return fract((p.x + p.y) * p.x);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+
+  void main() {
+    vec2 tuv = vec2(vUV.x, 1.0 - vUV.y);
+    float perm  = texture2D(uPerm, tuv).r;
+    float fCov  = texture2D(uFloodMask, tuv).r;
+    float surge = texture2D(uSurge, tuv).r;
+    float arr   = texture2D(uArrival, tuv).r;
+    float dep   = texture2D(uDepth, tuv).r;
+    float crop  = texture2D(uCrop, tuv).r;
+
+    // Permanent reservoir & canals (always present, including in Present State!)
+    float permA = smoothstep(0.26, 0.66, perm);
+
+    // Connected Dam-Break Surge Sheet (surge * uSurgeAmt bridges the breach directly to all basins,
+    // then drains smoothly into the exact 5 May SAR basins fCov, and recedes to 0 in Present State!)
+    float wavePass = smoothstep(arr - 0.055, arr + 0.008, uWave) * step(arr, 0.968);
+    float combinedCov = max(fCov, surge * uSurgeAmt * 0.92);
+    float floodA = smoothstep(0.24, 0.68, combinedCov) * wavePass * (1.0 - uRecede);
+
+    float wAlpha = max(permA, floodA);
+    if (wAlpha < 0.015) discard;
+
+    // Smooth liquid water wave normals moving northward along outflow direction (-Y in texture, +Y in world)
+    float flowSpeed = 1.6 + 2.4 * uSurgeAmt;
+    float n1 = noise(vPos.xy * vec2(5.5, 3.2) - vec2(0.4, 1.0) * uTime * flowSpeed) - 0.5;
+    float n2 = noise(vPos.xy * vec2(11.0, 6.5) - vec2(-0.3, 1.4) * uTime * flowSpeed) - 0.5;
+    float rippleAmp = 0.022 + 0.045 * uSurgeAmt;
+    vec3 wNorm = normalize(vec3((n1 + n2) * rippleAmp, (n1 - n2) * rippleAmp, 1.0));
+
+    vec3 viewDir = normalize(uEye - vPos);
+    vec3 sunDir  = normalize(vec3(-0.48, -0.52, 0.71));
+    vec3 halfDir = normalize(sunDir + viewDir);
+
+    float fresnel = pow(1.0 - clamp(dot(wNorm, viewDir), 0.0, 1.0), 2.8);
+    float spec = pow(max(0.0, dot(wNorm, halfDir)), 75.0) * 0.62;
+
+    // Realistic dam-break water color physics:
+    // - Reservoir: calm deep turquoise-slate
+    // - Rushing breach surge: silty river brown-teal settling into deep reflective flood blue
+    vec3 permCol    = vec3(0.06, 0.39, 0.52);
+    vec3 siltySurge = vec3(0.30, 0.44, 0.45);
+    vec3 shallowCol = vec3(0.14, 0.47, 0.66);
+    vec3 deepCol    = vec3(0.05, 0.25, 0.50);
+
+    vec3 settledFlood = mix(shallowCol, deepCol, dep);
+    vec3 dynamicFlood = mix(settledFlood, siltySurge, clamp(uSurgeAmt * (0.55 + 0.45 * (1.0 - fCov)), 0.0, 0.78));
+    vec3 baseWater = (permA > floodA) ? permCol : dynamicFlood;
+
+    if (uShowCrop > 0.5 && crop > 0.5 && floodA > permA && uImpact > 0.01) {
+      baseWater = mix(baseWater, vec3(0.85, 0.44, 0.12), uImpact * 0.50);
+    }
+
+    // Sky reflection + sun sparkle
+    vec3 skyReflect = vec3(0.70, 0.85, 0.97);
+    vec3 wCol = mix(baseWater, skyReflect, clamp(fresnel * 0.58, 0.0, 0.55)) + vec3(1.0, 0.98, 0.92) * spec;
+
+    // Churning white-silty wave crest along the advancing flood front & at dam breach mouth!
+    float frontBand = wavePass * (1.0 - wavePass) * 3.8 * (1.0 - permA);
+    float breachJet = exp(-length(vUV - vec2(0.415, 0.02)) * 18.0) * step(0.01, uWave) * (1.0 - uRecede);
+    float foam = clamp((frontBand + breachJet * 0.9) * (0.65 + 0.35 * (n1 + 0.5)), 0.0, 0.88);
+    wCol = mix(wCol, vec3(0.92, 0.96, 0.98), foam);
+
+    // Circular horizon mist match
+    vec3 fogColor = vec3(0.84, 0.90, 0.96);
+    float radial = length((vUV - vec2(0.5, 0.5)) * vec2(1.0, 1.04));
+    float circleFog = smoothstep(0.62, 1.24, radial);
+    float camFog = smoothstep(58.0, 102.0, length(uEye - vPos));
+    wCol = mix(wCol, fogColor, max(circleFog, camFog));
+
+    gl_FragColor = vec4(wCol, wAlpha * 0.89);
+  }
+`);
+
+// Props Shader (Safe Green Roads, Flooded Red Roads, Houses & Trees with Circular Fog)
+const progProps = compileProgram(`
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec3 aCol;
+  attribute float aKind;
+  attribute float aArr;
+  uniform mat4 uMVP;
+  uniform float uWave;
+  uniform float uRecede;
+  uniform float uTime;
+  varying vec3 vCol;
+  varying vec3 vPos;
+  void main() {
+    vPos = aPos;
+    vec3 sunDir = normalize(vec3(-0.48, -0.52, 0.71));
+    float diff = max(0.42, dot(normalize(aNorm), sunDir));
+    vec3 c = aCol * diff;
+    vec3 p = aPos;
+
+    bool activeHazard = (uWave >= aArr) && (uRecede < 0.65);
+
+    if (aKind > 0.5 && aKind < 1.5 && activeHazard) {
+      float pulse = 0.84 + 0.16 * sin(uTime * 5.0);
+      c = vec3(0.96, 0.24, 0.12) * pulse;
+    }
+    if (aKind > 1.5 && aKind < 2.5) {
+      p.z += 0.025;
+      c = aCol;
+    }
+    if (aKind > 2.5) {
+      p.z += 0.042;
+      if (activeHazard) {
+        float pulse = 0.86 + 0.14 * sin(uTime * 6.5);
+        c = vec3(0.98, 0.12, 0.16) * pulse;
+      } else {
+        c = vec3(0.10, 0.68, 0.30);
+      }
+    }
+
+    vCol = c;
+    gl_Position = uMVP * vec4(p, 1.0);
+  }
+`, `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  varying vec3 vCol;
+  varying vec3 vPos;
+  uniform vec3 uEye;
+  uniform vec2 uSceneWH;
+  void main() {
+    vec3 fogColor = vec3(0.84, 0.90, 0.96);
+    vec2 uv = vPos.xy / uSceneWH + vec2(0.5);
+    float radial = length((uv - vec2(0.5, 0.5)) * vec2(1.0, 1.04));
+    float circleFog = smoothstep(0.62, 1.24, radial);
+    float camFog = smoothstep(58.0, 102.0, length(uEye - vPos));
+    gl_FragColor = vec4(mix(vCol, fogColor, max(circleFog, camFog)), 1.0);
+  }
+`);
+
+const skyQuadVBO = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadVBO);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+function loadTexture(dataUrl) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([116,154,90,255]));
+  const img = new Image();
+  img.onload = () => {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  };
+  img.src = dataUrl;
+  return tex;
+}
+
+const texAlbedo = loadTexture(S.textures.albedo);
+const texPerm = loadTexture(S.textures.perm);
+const texFloodMask = loadTexture(S.textures.floodMask);
+const texSurge = loadTexture(S.textures.surge);
+const texArrival = loadTexture(S.textures.arrival);
+const texDepth = loadTexture(S.textures.depth);
+const texCrop = loadTexture(S.textures.crop);
+
+// Wide Circular-Faded Terrain Mesh (PAD = 0.86 so circular mist hits 100% well inside mesh!)
+let terrainVBO = null, terrainIBO = null, terrainCount = 0;
+let waterVBO = null, waterIBO = null, waterCount = 0;
+const hImg = new Image();
+hImg.onload = () => {
+  const hc = document.createElement('canvas');
+  hc.width = hImg.width; hc.height = hImg.height;
+  const hctx = hc.getContext('2d');
+  hctx.drawImage(hImg, 0, 0);
+  const hData = hctx.getImageData(0, 0, hc.width, hc.height).data;
+  const sampleHMirrored = (u, v) => {
+    const mu = 1.0 - Math.abs((((u % 2) + 2) % 2) - 1.0);
+    const mv = 1.0 - Math.abs((((v % 2) + 2) % 2) - 1.0);
+    const px = Math.min(hc.width - 1, Math.max(0, Math.round(mu * (hc.width - 1))));
+    const py = Math.min(hc.height - 1, Math.max(0, Math.round((1 - mv) * (hc.height - 1))));
+    return (hData[(py * hc.width + px) * 4] / 255.0) * S.heightScale;
+  };
+  const sampleWaterTable = (u, v) => {
+    let s = 0, n = 0;
+    for (let dy = -0.04; dy <= 0.0401; dy += 0.02) {
+      for (let dx = -0.04; dx <= 0.0401; dx += 0.02) {
+        s += sampleHMirrored(Math.min(1, Math.max(0, u + dx)), Math.min(1, Math.max(0, v + dy)));
+        n++;
+      }
+    }
+    return (s / n) + 0.018;
+  };
+
+  const NX = 280, NY = 290, W = S.sceneWidthKm, H = S.sceneHeightKm;
+  const PAD = 0.86;
+  const verts = [], idx = [];
+
+  for (let j = 0; j <= NY; j++) {
+    const v = -PAD + (j / NY) * (1 + 2 * PAD);
+    const y = (v - 0.5) * H;
+    for (let i = 0; i <= NX; i++) {
+      const u = -PAD + (i / NX) * (1 + 2 * PAD);
+      const x = (u - 0.5) * W;
+      const z = sampleHMirrored(u, v);
+      const eps = 0.007;
+      const dzx = (sampleHMirrored(u + eps, v) - sampleHMirrored(u - eps, v)) / (2 * eps * W);
+      const dzy = (sampleHMirrored(u, v + eps) - sampleHMirrored(u, v - eps)) / (2 * eps * H);
+      const nl = Math.hypot(-dzx, -dzy, 1);
+      verts.push(x, y, z, -dzx / nl, -dzy / nl, 1 / nl, u, v);
+    }
+  }
+  for (let j = 0; j < NY; j++) {
+    for (let i = 0; i < NX; i++) {
+      const a = j * (NX + 1) + i, b = a + 1, c = a + (NX + 1) + 1, d = a + (NX + 1);
+      idx.push(a, b, c, a, c, d);
+    }
+  }
+
+  terrainVBO = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, terrainVBO);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  terrainIBO = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, terrainIBO);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW);
+  terrainCount = idx.length;
+
+  // Flat Level Water Sheet
+  const WX = 220, WY = 230;
+  const wVerts = [], wIdx = [];
+  for (let j = 0; j <= WY; j++) {
+    const v = j / WY, y = (v - 0.5) * H;
+    for (let i = 0; i <= WX; i++) {
+      const u = i / WX, x = (u - 0.5) * W;
+      const zw = Math.max(sampleHMirrored(u, v) + 0.015, sampleWaterTable(u, v));
+      wVerts.push(x, y, zw, u, v);
+    }
+  }
+  for (let j = 0; j < WY; j++) {
+    for (let i = 0; i < WX; i++) {
+      const a = j * (WX + 1) + i, b = a + 1, c = a + (WX + 1) + 1, d = a + (WX + 1);
+      wIdx.push(a, b, c, a, c, d);
+    }
+  }
+  waterVBO = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, waterVBO);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(wVerts), gl.STATIC_DRAW);
+  waterIBO = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, waterIBO);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(wIdx), gl.STATIC_DRAW);
+  waterCount = wIdx.length;
+};
+hImg.src = S.textures.height;
+
+function makePropMesh(verts, indices) {
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  const ibo = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(indices), gl.STATIC_DRAW);
+  return { vbo, ibo, count: indices.length };
+}
+
+const bldgBuf = (() => {
+  const v = [], ix = [];
+  for (const b of S.buildings) {
+    const hw = b.w * 0.68, hd = b.d * 0.68, hh = b.h * 1.25;
+    const cs = Math.cos(b.rot), sn = Math.sin(b.rot);
+    const pts = [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([lx,ly]) => [b.x + lx*cs - ly*sn, b.y + lx*sn + ly*cs]);
+    const z0 = b.z - 0.01, z1 = b.z + hh;
+    const kind = b.exposed ? 1.0 : 0.0;
+    const arr = b.arr ?? 1.0;
+    const wall = [0.93, 0.91, 0.88], roof = [0.78, 0.74, 0.70];
+    const quad = (p0,p1,p2,p3, nx,ny,nz, col) => {
+      const base = v.length / 11;
+      v.push(...p0, nx,ny,nz, ...col, kind, arr, ...p1, nx,ny,nz, ...col, kind, arr, ...p2, nx,ny,nz, ...col, kind, arr, ...p3, nx,ny,nz, ...col, kind, arr);
+      ix.push(base, base+1, base+2, base, base+2, base+3);
+    };
+    quad([pts[0][0],pts[0][1],z0],[pts[1][0],pts[1][1],z0],[pts[1][0],pts[1][1],z1],[pts[0][0],pts[0][1],z1], 0,-1,0.2, wall);
+    quad([pts[1][0],pts[1][1],z0],[pts[2][0],pts[2][1],z0],[pts[2][0],pts[2][1],z1],[pts[1][0],pts[1][1],z1], 1,0,0.2, wall);
+    quad([pts[2][0],pts[2][1],z0],[pts[3][0],pts[3][1],z0],[pts[3][0],pts[3][1],z1],[pts[2][0],pts[2][1],z1], 0,1,0.2, wall);
+    quad([pts[3][0],pts[3][1],z0],[pts[0][0],pts[0][1],z0],[pts[0][0],pts[0][1],z1],[pts[3][0],pts[3][1],z1], -1,0,0.2, wall);
+    quad([pts[0][0],pts[0][1],z1],[pts[1][0],pts[1][1],z1],[pts[2][0],pts[2][1],z1],[pts[3][0],pts[3][1],z1], 0,0,1, roof);
+  }
+  return makePropMesh(v, ix);
+})();
+
+const treeBuf = (() => {
+  const v = [], ix = [], col = [0.15, 0.46, 0.21];
+  for (const t of S.trees) {
+    const r = t.s * 0.85, z0 = t.z + t.s * 0.2, zt = t.z + t.s * 2.4;
+    const base = v.length / 11;
+    v.push(
+      t.x-r, t.y-r, z0, -0.5,-0.5,0.7, ...col, 0, 1,
+      t.x+r, t.y-r, z0,  0.5,-0.5,0.7, ...col, 0, 1,
+      t.x+r, t.y+r, z0,  0.5, 0.5,0.7, ...col, 0, 1,
+      t.x-r, t.y+r, z0, -0.5, 0.5,0.7, ...col, 0, 1,
+      t.x,   t.y,   zt,  0,   0,  1.0, 0.22,0.58,0.27, 0, 1
+    );
+    ix.push(base,base+1,base+4, base+1,base+2,base+4, base+2,base+3,base+4, base+3,base,base+4);
+  }
+  return makePropMesh(v, ix);
+})();
+
+function buildRoadRibbonMesh(segments, kindVal, baseColor, widthMajor, widthMinor) {
+  const v = [], ix = [];
+  for (const seg of segments) {
+    const hw = seg.major ? widthMajor : widthMinor;
+    const arr = seg.arr ?? 0.0;
+    const pts = seg.pts;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1,y1,z1] = pts[i], [x2,y2,z2] = pts[i+1];
+      const dx = x2 - x1, dy = y2 - y1, ln = Math.hypot(dx, dy);
+      if (ln < 1e-5) continue;
+      const nx = -dy / ln * hw, ny = dx / ln * hw;
+      const base = v.length / 11;
+      v.push(
+        x1+nx, y1+ny, z1, 0,0,1, ...baseColor, kindVal, arr,
+        x1-nx, y1-ny, z1, 0,0,1, ...baseColor, kindVal, arr,
+        x2-nx, y2-ny, z2, 0,0,1, ...baseColor, kindVal, arr,
+        x2+nx, y2+ny, z2, 0,0,1, ...baseColor, kindVal, arr
+      );
+      ix.push(base, base+1, base+2, base, base+2, base+3);
+    }
+  }
+  return makePropMesh(v, ix);
+}
+
+const safeRoadBuf = buildRoadRibbonMesh(S.safeRoads, 2.0, [0.10, 0.68, 0.30], 0.055, 0.032);
+const expRoadBuf  = buildRoadRibbonMesh(S.exposedRoads, 3.0, [0.96, 0.14, 0.18], 0.085, 0.058);
+
+// ============================================================================
+// 4-State Simulation Timeline (Pre-Breach, Live Breach Surge, 5 May Radar, Present Today)
+// ============================================================================
+let animT = 0.34, playing = true, simMode = 'sim', lastNow = performance.now(), elapsedSec = 0;
+
+function selectState(mode) {
+  simMode = mode;
+  ['pre','sim','may5','now'].forEach(m => document.getElementById('mp-' + m).classList.toggle('active', m === mode));
+  if (mode === 'pre') {
+    animT = 0.02; playing = false;
+  } else if (mode === 'sim') {
+    if (animT > 0.78 || animT < 0.08) animT = 0.08;
+    playing = true;
+  } else if (mode === 'may5') {
+    animT = 0.78; playing = false;
+  } else if (mode === 'now') {
+    animT = 0.98; playing = false;
+  }
+  document.getElementById('btn-play').textContent = playing ? '⏸ Pause' : '▶ Play';
+  syncTimelineText();
+}
+
+function togglePlay() {
+  playing = !playing;
+  if (playing && animT > 0.84) animT = 0.05;
+  document.getElementById('btn-play').textContent = playing ? '⏸ Pause' : '▶ Play';
+}
+function scrub(val) {
+  animT = Number(val) / 1000;
+  playing = false;
+  document.getElementById('btn-play').textContent = '▶ Play';
+  syncTimelineText();
+}
+function syncTimelineText() {
+  document.getElementById('tl-slider').value = Math.round(animT * 1000);
+  const uz = lang === 'uz';
+  const el = document.getElementById('tl-status');
+  if (animT < 0.08) {
+    el.textContent = uz
+      ? '23-aprel 2020 (Toshqindan oldin) — Sardoba suv ombori to\'la, barcha yo\'llar ochiq'
+      : '23 Apr 2020 (Pre-Breach) — Sardoba Reservoir intact, all roads open';
+  } else if (animT < 0.62) {
+    el.textContent = uz
+      ? '1–3-may 2020 (Haqiqiy toshqin oqimi) — To\'g\'ondan chiqqan sel shimolga yoyilmoqda'
+      : '1–3 May 2020 (Dam Breach Surge) — Floodwave pouring northward from breach';
+  } else if (animT < 0.85) {
+    el.textContent = uz
+      ? '5-may 2020 (Radar natijasi) — 11,538 ga toshqin, 38.12 km yo\'l yopiq (qizil)'
+      : '5 May 2020 (SAR Extent) — 11,538 ha flooded, 38.12 km roads blocked (red)';
+  } else {
+    el.textContent = uz
+      ? 'Hozirgi holati (Bugungi kun) — Toshqin suvi chekingan, suv ombori va yo\'llar tiklangan'
+      : 'Present State (Today) — Floodwaters receded, roads & reservoir restored';
+  }
+}
+
+function drawProps(buf, mvp, eye, waveVal, recedeVal) {
+  if (!buf.count) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.vbo);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.ibo);
+  const st = 44;
+  const p = gl.getAttribLocation(progProps, 'aPos');
+  const n = gl.getAttribLocation(progProps, 'aNorm');
+  const c = gl.getAttribLocation(progProps, 'aCol');
+  const k = gl.getAttribLocation(progProps, 'aKind');
+  const a = gl.getAttribLocation(progProps, 'aArr');
+  gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 3, gl.FLOAT, false, st, 0);
+  gl.enableVertexAttribArray(n); gl.vertexAttribPointer(n, 3, gl.FLOAT, false, st, 12);
+  gl.enableVertexAttribArray(c); gl.vertexAttribPointer(c, 3, gl.FLOAT, false, st, 24);
+  gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 1, gl.FLOAT, false, st, 36);
+  gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 1, gl.FLOAT, false, st, 40);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progProps, 'uMVP'), false, mvp);
+  gl.uniform3fv(gl.getUniformLocation(progProps, 'uEye'), eye);
+  gl.uniform2f(gl.getUniformLocation(progProps, 'uSceneWH'), S.sceneWidthKm, S.sceneHeightKm);
+  gl.uniform1f(gl.getUniformLocation(progProps, 'uWave'), waveVal);
+  gl.uniform1f(gl.getUniformLocation(progProps, 'uRecede'), recedeVal);
+  gl.uniform1f(gl.getUniformLocation(progProps, 'uTime'), elapsedSec);
+  gl.drawElements(gl.TRIANGLES, buf.count, gl.UNSIGNED_INT, 0);
+}
+
+function projectToScreen(x, y, z, mvp, cssW, cssH) {
+  const cx = mvp[0]*x + mvp[4]*y + mvp[8]*z + mvp[12];
+  const cy = mvp[1]*x + mvp[5]*y + mvp[9]*z + mvp[13];
+  const cw = mvp[3]*x + mvp[7]*y + mvp[11]*z + mvp[15];
+  if (cw <= 0.1) return null;
+  const ndcX = cx / cw, ndcY = cy / cw;
+  if (ndcX < -1.1 || ndcX > 1.1 || ndcY < -1.1 || ndcY > 1.1) return null;
+  return [(ndcX * 0.5 + 0.5) * cssW, (0.5 - ndcY * 0.5) * cssH];
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastNow) / 1000);
+  lastNow = now;
+  elapsedSec += dt;
+
+  const lerp = 1 - Math.exp(-dt * 9.5);
+  cam.yaw   += (camGoal.yaw - cam.yaw) * lerp;
+  cam.pitch += (camGoal.pitch - cam.pitch) * lerp;
+  cam.dist  += (camGoal.dist - cam.dist) * lerp;
+  cam.tx    += (camGoal.tx - cam.tx) * lerp;
+  cam.ty    += (camGoal.ty - cam.ty) * lerp;
+  cam.tz    += (camGoal.tz - cam.tz) * lerp;
+
+  if (playing) {
+    animT += dt * 0.058;
+    // Loop smoothly through Pre-Breach -> Breach Surge -> 5 May Impact -> Present Recovery
+    if (animT > 1.0) animT = 0.02;
+    syncTimelineText();
+  }
+
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cssW = canvas.clientWidth, cssH = canvas.clientHeight;
+  const w = Math.floor(cssW * dpr), h = Math.floor(cssH * dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+
+  gl.viewport(0, 0, w, h);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  // 1. Sky Dome
+  gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(progSky);
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadVBO);
+  const sqLoc = gl.getAttribLocation(progSky, 'aQuad');
+  gl.enableVertexAttribArray(sqLoc);
+  gl.vertexAttribPointer(sqLoc, 2, gl.FLOAT, false, 0, 0);
+  gl.uniform1f(gl.getUniformLocation(progSky, 'uTime'), elapsedSec);
+  gl.uniform1f(gl.getUniformLocation(progSky, 'uPitch'), cam.pitch);
+  gl.uniform1f(gl.getUniformLocation(progSky, 'uYaw'), cam.yaw);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  // 2. Camera Matrices
+  gl.enable(gl.DEPTH_TEST);
+  const ex = cam.tx + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw);
+  const ey = cam.ty - cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw);
+  const ez = cam.tz + cam.dist * Math.sin(cam.pitch);
+  const eye = new Float32Array([ex, ey, ez]);
+  const proj = mat4Perspective(38 * Math.PI / 180, w / h, 0.5, 220.0);
+  const view = mat4LookAt(eye, [cam.tx, cam.ty, cam.tz], [0, 0, 1]);
+  const mvp = mat4Mul(proj, view);
+
+  // Compute physical flood parameters across the 4 phases:
+  // - waveVal: advances 0 -> 0.97 during animT [0.06 .. 0.62]
+  // - surgeAmt: rises 0 -> 1 during breach surge [0.06 .. 0.45], then drains 1 -> 0 into exact 5 May basins [0.54 .. 0.74]
+  // - recedeVal: 0 through 5 May [0 .. 0.84], then recedes 0 -> 1 for Present State [0.84 .. 0.96]
+  const waveVal = animT < 0.06 ? 0.0 : Math.min(0.97, ((animT - 0.06) / 0.56) * 0.97);
+  let surgeAmt = 0.0;
+  if (animT >= 0.06 && animT < 0.54) {
+    surgeAmt = Math.min(1.0, (animT - 0.06) / 0.12);
+  } else if (animT >= 0.54 && animT < 0.74) {
+    surgeAmt = 1.0 - (animT - 0.54) / 0.20;
+  }
+  const recedeVal = animT < 0.84 ? 0.0 : Math.min(1.0, (animT - 0.84) / 0.12);
+  const impactVal = animT < 0.60 ? 0.0 : Math.min(1.0, (animT - 0.60) / 0.14);
+
+  // 3. Draw Circular-Faded Mirrored Terrain
+  if (terrainVBO && terrainCount > 0) {
+    gl.useProgram(progTerrain);
+    gl.bindBuffer(gl.ARRAY_BUFFER, terrainVBO);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, terrainIBO);
+    const st = 32;
+    const pL = gl.getAttribLocation(progTerrain, 'aPos');
+    const nL = gl.getAttribLocation(progTerrain, 'aNorm');
+    const uL = gl.getAttribLocation(progTerrain, 'aUV');
+    gl.enableVertexAttribArray(pL); gl.vertexAttribPointer(pL, 3, gl.FLOAT, false, st, 0);
+    gl.enableVertexAttribArray(nL); gl.vertexAttribPointer(nL, 3, gl.FLOAT, false, st, 12);
+    gl.enableVertexAttribArray(uL); gl.vertexAttribPointer(uL, 2, gl.FLOAT, false, st, 24);
+
+    gl.uniformMatrix4fv(gl.getUniformLocation(progTerrain, 'uMVP'), false, mvp);
+    gl.uniform3fv(gl.getUniformLocation(progTerrain, 'uEye'), eye);
+    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uWave'), waveVal);
+    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uSurgeAmt'), surgeAmt);
+    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uRecede'), recedeVal);
+    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uImpact'), impactVal);
+    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uTime'), elapsedSec);
+    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uShowCrop'), document.getElementById('chk-crop').checked ? 1.0 : 0.0);
+
+    const bindT = (u, tex, name) => {
+      gl.activeTexture(gl.TEXTURE0 + u);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(gl.getUniformLocation(progTerrain, name), u);
+    };
+    bindT(0, texAlbedo, 'uAlbedo');
+    bindT(1, texPerm, 'uPerm');
+    bindT(2, texFloodMask, 'uFloodMask');
+    bindT(3, texSurge, 'uSurge');
+    bindT(4, texArrival, 'uArrival');
+    bindT(5, texCrop, 'uCrop');
+
+    gl.drawElements(gl.TRIANGLES, terrainCount, gl.UNSIGNED_INT, 0);
+  }
+
+  // 4. Draw Realistic 3D Rising Surge & Flat Basin Water
+  if (waterVBO && waterCount > 0) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.useProgram(progWater);
+    gl.bindBuffer(gl.ARRAY_BUFFER, waterVBO);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, waterIBO);
+    const wst = 20;
+    const wpL = gl.getAttribLocation(progWater, 'aPos');
+    const wuL = gl.getAttribLocation(progWater, 'aUV');
+    gl.enableVertexAttribArray(wpL); gl.vertexAttribPointer(wpL, 3, gl.FLOAT, false, wst, 0);
+    gl.enableVertexAttribArray(wuL); gl.vertexAttribPointer(wuL, 2, gl.FLOAT, false, wst, 12);
+
+    gl.uniformMatrix4fv(gl.getUniformLocation(progWater, 'uMVP'), false, mvp);
+    gl.uniform3fv(gl.getUniformLocation(progWater, 'uEye'), eye);
+    gl.uniform1f(gl.getUniformLocation(progWater, 'uWave'), waveVal);
+    gl.uniform1f(gl.getUniformLocation(progWater, 'uSurgeAmt'), surgeAmt);
+    gl.uniform1f(gl.getUniformLocation(progWater, 'uRecede'), recedeVal);
+    gl.uniform1f(gl.getUniformLocation(progWater, 'uImpact'), impactVal);
+    gl.uniform1f(gl.getUniformLocation(progWater, 'uTime'), elapsedSec);
+    gl.uniform1f(gl.getUniformLocation(progWater, 'uShowCrop'), document.getElementById('chk-crop').checked ? 1.0 : 0.0);
+
+    const bindW = (u, tex, name) => {
+      gl.activeTexture(gl.TEXTURE0 + u);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(gl.getUniformLocation(progWater, name), u);
+    };
+    bindW(0, texPerm, 'uPerm');
+    bindW(1, texFloodMask, 'uFloodMask');
+    bindW(2, texSurge, 'uSurge');
+    bindW(3, texArrival, 'uArrival');
+    bindW(4, texDepth, 'uDepth');
+    bindW(5, texCrop, 'uCrop');
+
+    gl.drawElements(gl.TRIANGLES, waterCount, gl.UNSIGNED_INT, 0);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  // 5. Draw Roads, Houses & Trees
+  gl.useProgram(progProps);
+  if (document.getElementById('chk-safe-rd').checked) drawProps(safeRoadBuf, mvp, eye, waveVal, recedeVal);
+  if (document.getElementById('chk-exp-rd').checked)  drawProps(expRoadBuf, mvp, eye, waveVal, recedeVal);
+  if (document.getElementById('chk-bldg').checked)    drawProps(bldgBuf, mvp, eye, waveVal, recedeVal);
+  if (document.getElementById('chk-tree').checked)    drawProps(treeBuf, mvp, eye, waveVal, recedeVal);
+
+  // 6. Floating 3D Rescue Callouts (hide hazard callouts in Present State so Present State looks clean!)
+  if (document.getElementById('chk-pins').checked && recedeVal < 0.7) {
+    for (const item of pinEls) {
+      const sc = projectToScreen(item.data.x, item.data.y, item.data.z, mvp, cssW, cssH);
+      if (!sc) {
+        item.el.style.display = 'none';
+      } else {
+        item.el.style.display = 'block';
+        item.el.style.left = sc[0] + 'px';
+        item.el.style.top = sc[1] + 'px';
+      }
+    }
+  } else {
+    for (const item of pinEls) item.el.style.display = 'none';
+  }
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

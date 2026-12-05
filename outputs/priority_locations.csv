@@ -1,0 +1,13 @@
+location_id,lat,lon,asset_type,priority_rank,priority_reason,confidence,notes
+FL-001,40.508375,68.553843,road,1,Potentially exposed trunk drivable road (A373a Toshkent-Jizzax road): 684 m clipped inside new flood corridor,high,"S1A 2020-05-05 dVV=-7.8 dB; indicative OSM geometry, surface=asphalt"
+FL-002,40.60049,68.518546,settlement_edge,2,Settlement margin (WorldCover built-up 4.96 ha within 30 m of 49.7 ha floodwater); verify potential double-bounce,medium,S1A 2020-05-05; inspect structures & drainage embankments on ground (radar double-bounce may mask water)
+FL-003,40.501562,68.517438,road,3,Potentially exposed secondary drivable road (D045): 1123 m clipped inside new flood corridor,medium,S1A 2020-05-05 dVV=-3.3 dB; indicative OSM geometry
+FL-004,40.557361,68.526587,road,4,Potentially exposed unclassified drivable road (OSM #212456697): 4854 m clipped inside new flood corridor,high,S1A 2020-05-05 dVV=-7.3 dB; indicative OSM geometry
+FL-005,40.605073,68.555053,settlement_edge,5,Settlement margin (WorldCover built-up 3.57 ha within 30 m of 35.6 ha floodwater); verify potential double-bounce,medium,S1A 2020-05-05; inspect structures & drainage embankments on ground (radar double-bounce may mask water)
+FL-006,40.418718,68.409333,cropland,6,Major contiguous flooded cropland basin (171 ha exposed cropland within 3x3 km sector),high,ESA WorldCover 2020 class 40; S1A 2020-05-05 centroid dVV=-5 dB
+FL-007,40.57806,68.545936,road,7,Potentially exposed unclassified drivable road (OSM #191943910): 3464 m clipped inside new flood corridor,high,S1A 2020-05-05 dVV=-6.2 dB; indicative OSM geometry
+FL-008,40.51511,68.482891,settlement_edge,8,Settlement margin (WorldCover built-up 3.29 ha within 30 m of 58.5 ha floodwater); verify potential double-bounce,medium,S1A 2020-05-05; inspect structures & drainage embankments on ground (radar double-bounce may mask water)
+FL-009,40.443656,68.522551,cropland,9,Major contiguous flooded cropland basin (91.8 ha exposed cropland within 3x3 km sector),high,ESA WorldCover 2020 class 40; S1A 2020-05-05 centroid dVV=-5.6 dB
+FL-010,40.620962,68.425896,road,10,Potentially exposed secondary drivable road (KZ13-02): 239 m clipped inside new flood corridor,high,S1A 2020-05-05 dVV=-5.1 dB; indicative OSM geometry
+FL-011,40.518408,68.305049,cropland,11,Major contiguous flooded cropland basin (80.4 ha exposed cropland within 3x3 km sector),high,ESA WorldCover 2020 class 40; S1A 2020-05-05 centroid dVV=-7.8 dB
+FL-012,40.486538,68.371689,mixed,12,Ambiguous shallow-flood vs. May cotton/wheat irrigation zone (8.3 ha near threshold margin) requiring field check,uncertain,Moderate SAR drop (-1.8 to -2.8 dB); prioritize field / optical / Galileo GNSS verification

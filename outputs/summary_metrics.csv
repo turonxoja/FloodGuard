@@ -1,0 +1,10 @@
+metric,value,unit,notes
+likely_newly_flooded_area,11537.66,ha,Computed strictly inside 01_aoi/pilot_boundary.gpkg in EPSG:32642; excludes permanent_water_mask == 1 and reservoir drawdown
+potentially_exposed_cropland,6049.30,ha,Intersection of new flood mask with 04_exposure/cropland_mask_2020.tif (ESA WorldCover 2020 class 40)
+potentially_exposed_drivable_roads,38.12,km,Indicative (OSM postdates May 2020); clipped length inside flood extent where is_drivable == True
+potentially_exposed_all_roads,88.76,km,Indicative (OSM postdates May 2020); clipped length across all highway classes in osm_roads.gpkg
+diag_correctly_detected_flooding,10,count,Reference=flooded / Map=flooded (from 36 stratified validation points; sample count only)
+diag_false_positives,0,count,Reference=non_flooded / Map=flooded (wet May irrigation or 1-day flood spread)
+diag_missed_flooding,4,count,Reference=flooded / Map=non_flooded (emergent crop double-bounce or 1-day water recession)
+diag_correctly_non_flooded,14,count,Reference=non_flooded / Map=non_flooded
+diag_uncertain_cases,8,count,Strictly points with Reference suggested_label == uncertain

@@ -1,0 +1,37 @@
+point_id,suggested_label,model_output,category,lat,lon,delta_vv_db,notes
+VAL-01,flooded,flooded,correctly_detected_flooding,40.607527,68.533266,-9.69,"Clear specular backscatter drop (dVV=-9.69 dB, postVV=-17.6 dB)"
+VAL-02,flooded,flooded,correctly_detected_flooding,40.536031,68.541792,-4.59,"Clear specular backscatter drop (dVV=-4.59 dB, postVV=-17.1 dB)"
+VAL-03,flooded,flooded,correctly_detected_flooding,40.607446,68.492723,-7.06,"Clear specular backscatter drop (dVV=-7.06 dB, postVV=-17.8 dB)"
+VAL-04,flooded,non_flooded,missed_flooding,40.546425,68.226875,5.13,"Likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=5.13 dB, postVV=-6.8 dB)"
+VAL-05,flooded,flooded,correctly_detected_flooding,40.512511,68.518109,-6.09,"Clear specular backscatter drop (dVV=-6.09 dB, postVV=-16.3 dB)"
+VAL-06,flooded,non_flooded,missed_flooding,40.540466,68.443868,1.26,"Likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=1.26 dB, postVV=-8.5 dB)"
+VAL-07,flooded,non_flooded,missed_flooding,40.563046,68.455966,-2.15,"Likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=-2.15 dB, postVV=-12.1 dB)"
+VAL-08,flooded,flooded,correctly_detected_flooding,40.526744,68.476331,-6.85,"Clear specular backscatter drop (dVV=-6.85 dB, postVV=-17.1 dB)"
+VAL-09,flooded,flooded,correctly_detected_flooding,40.554828,68.533869,-5.49,"Clear specular backscatter drop (dVV=-5.49 dB, postVV=-17.6 dB)"
+VAL-10,flooded,flooded,correctly_detected_flooding,40.494805,68.376155,-4.48,"Clear specular backscatter drop (dVV=-4.48 dB, postVV=-15.7 dB)"
+VAL-11,flooded,flooded,correctly_detected_flooding,40.614541,68.50851,-9.66,"Clear specular backscatter drop (dVV=-9.66 dB, postVV=-16.9 dB)"
+VAL-12,flooded,flooded,correctly_detected_flooding,40.405928,68.538669,-11.24,"Clear specular backscatter drop (dVV=-11.24 dB, postVV=-20.1 dB)"
+VAL-13,flooded,non_flooded,missed_flooding,40.518826,68.542382,-1.96,"Likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=-1.96 dB, postVV=-13.3 dB)"
+VAL-14,flooded,flooded,correctly_detected_flooding,40.575258,68.528883,-4.29,"Clear specular backscatter drop (dVV=-4.29 dB, postVV=-18.4 dB)"
+VAL-15,non_flooded,non_flooded,correctly_non_flooded,40.577975,68.431979,1.74,Stable/higher backscatter over unflooded land (dVV=1.74 dB)
+VAL-16,non_flooded,non_flooded,correctly_non_flooded,40.363926,68.230377,2.71,Stable/higher backscatter over unflooded land (dVV=2.71 dB)
+VAL-17,non_flooded,non_flooded,correctly_non_flooded,40.444071,68.503386,4.42,Stable/higher backscatter over unflooded land (dVV=4.42 dB)
+VAL-18,non_flooded,non_flooded,correctly_non_flooded,40.56084,68.297582,0.85,Stable/higher backscatter over unflooded land (dVV=0.85 dB)
+VAL-19,non_flooded,non_flooded,correctly_non_flooded,40.591586,68.380929,-0.76,Stable/higher backscatter over unflooded land (dVV=-0.76 dB)
+VAL-20,non_flooded,non_flooded,correctly_non_flooded,40.424131,68.419718,-4.14,Stable/higher backscatter over unflooded land (dVV=-4.14 dB)
+VAL-21,non_flooded,non_flooded,correctly_non_flooded,40.369993,68.519361,2.55,Stable/higher backscatter over unflooded land (dVV=2.55 dB)
+VAL-22,non_flooded,non_flooded,correctly_non_flooded,40.367976,68.34682,3.6,Stable/higher backscatter over unflooded land (dVV=3.6 dB)
+VAL-23,non_flooded,non_flooded,correctly_non_flooded,40.441165,68.235039,-0.02,Stable/higher backscatter over unflooded land (dVV=-0.02 dB)
+VAL-24,non_flooded,non_flooded,correctly_non_flooded,40.420635,68.25036,0.71,Stable/higher backscatter over unflooded land (dVV=0.71 dB)
+VAL-25,non_flooded,non_flooded,correctly_non_flooded,40.385843,68.351949,2.16,Stable/higher backscatter over unflooded land (dVV=2.16 dB)
+VAL-26,non_flooded,non_flooded,correctly_non_flooded,40.517129,68.356353,5.14,Stable/higher backscatter over unflooded land (dVV=5.14 dB)
+VAL-27,non_flooded,non_flooded,correctly_non_flooded,40.367299,68.250009,-0.55,Stable/higher backscatter over unflooded land (dVV=-0.55 dB)
+VAL-28,non_flooded,non_flooded,correctly_non_flooded,40.354926,68.288065,1.84,Stable/higher backscatter over unflooded land (dVV=1.84 dB)
+VAL-29,uncertain,non_flooded,uncertain_cases,40.572209,68.469951,-0.55,Reference suggested_label=uncertain (S2 post MNDWI=0.09); SAR dVV=-0.55 dB
+VAL-30,uncertain,non_flooded,uncertain_cases,40.361447,68.40577,5.11,Reference suggested_label=uncertain (S2 post MNDWI=0.00); SAR dVV=5.11 dB
+VAL-31,uncertain,non_flooded,uncertain_cases,40.525613,68.392634,-3.01,Reference suggested_label=uncertain (S2 post MNDWI=-0.29); SAR dVV=-3.01 dB
+VAL-32,uncertain,non_flooded,uncertain_cases,40.470277,68.388651,-0.07,Reference suggested_label=uncertain (S2 post MNDWI=0.09); SAR dVV=-0.07 dB
+VAL-33,uncertain,non_flooded,uncertain_cases,40.400576,68.377144,1.74,Reference suggested_label=uncertain (S2 post MNDWI=-0.03); SAR dVV=1.74 dB
+VAL-34,uncertain,non_flooded,uncertain_cases,40.488258,68.492559,0.75,Reference suggested_label=uncertain (S2 post MNDWI=0.07); SAR dVV=0.75 dB
+VAL-35,uncertain,non_flooded,uncertain_cases,40.535486,68.262424,1.54,Reference suggested_label=uncertain (S2 post MNDWI=0.02); SAR dVV=1.54 dB
+VAL-36,uncertain,non_flooded,uncertain_cases,40.611419,68.246695,-0.2,Reference suggested_label=uncertain (S2 post MNDWI=-0.37); SAR dVV=-0.2 dB
