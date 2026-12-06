@@ -26,3 +26,6 @@ Thumbs.db
 
 # Internal team Q&A preparation (not published)
 team_prep/
+
+# Raw video material (third-party footage, large renders) - not for GitHub
+for video/
