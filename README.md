@@ -1,5 +1,8 @@
 # FloodGuard — Sardoba Dam Breach Flood Impact Analysis & 3D Decision Support
 
+> ### ▶ Live product: **[turonxoja.github.io/FloodGuard](https://turonxoja.github.io/FloodGuard/)**
+> Opens in any browser, no installation. 3D rescue view directly: [turonxoja.github.io/FloodGuard/sim3d.html](https://turonxoja.github.io/FloodGuard/sim3d.html)
+
 **Uzspace Hackathon — Challenge 1: Flood Impact Analysis (Flood Extent and Exposed Assets)**
 
 ---
