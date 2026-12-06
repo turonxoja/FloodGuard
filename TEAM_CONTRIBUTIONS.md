@@ -30,6 +30,7 @@ This file records **who did what**, **where generative AI was used**, and **what
 | `docs/sim3d.html` (WebGL 3D) | Claude Code (Anthropic) | Wrote the shaders, outside-AOI context terrain, optimisation and UI code | Set the requirements (4 flood states, paused default view, AOI honesty note, Google Material icons), tested in the browser, approved the design |
 | `blender_sim/build_blender_scene.py` | Claude Code (Anthropic) | Wrote the Blender Python that builds terrain, flat water and overlays | Composed cameras and lighting in Blender 4.0, rendered and selected the images |
 | README, slides, video text, prep notes | AI writing assistant | Helped with English wording and structure; flagged inconsistencies | Content, numbers, claims and limitations decided and checked by the team |
+| Video voice-over (product video) | ElevenLabs (AI text-to-speech voice) | Read the team's English script aloud | Wrote the script, set the timing, reviewed the final video |
 
 **Not done by AI:** choosing the challenge and method, the dev/validation split, threshold choices, judging the
 validation outcomes, checking all numbers, art direction, testing and presenting.

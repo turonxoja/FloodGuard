@@ -208,7 +208,7 @@ Open `docs/index.html` directly in any modern browser (Chrome, Edge, Firefox) â€
   ```bash
   node scripts/run_analysis.js
   ```
-  Recomputes all SAR filtering, `EPSG:32642` area/road clipping, the 10-point development check, threshold sensitivity, the 36-point validation, `outputs/*` deliverables, and `docs/data.js` in ~4 seconds. **This script is the reference implementation:** all numbers in this README come from it.
+  Recomputes all SAR filtering, `EPSG:32642` area/road clipping, the 10-point development check, threshold sensitivity, the 36-point validation, `outputs/*` deliverables, and `docs/data.js` in a few seconds to about half a minute, depending on the machine. **This script is the reference implementation:** all numbers in this README come from it.
 - **Option B â€” Python / QGIS Notebook Workflow:**
   ```bash
   pip install -r requirements.txt
@@ -221,7 +221,7 @@ Open `docs/index.html` directly in any modern browser (Chrome, Edge, Firefox) â€
 ## 8. AI Transparency & Independent Technical Contribution
 
 In accordance with Uzspace Hackathon AI Transparency guidelines:
-- **AI-Assisted Components:** AI coding assistance (Google Antigravity) was used to scaffold the pure-Node GeoTIFF/GeoPackage processing script (`scripts/run_analysis.js`), the Canvas-based web dashboard interface (`docs/index.html`), and documentation formatting. Claude Code (Anthropic) was used to write the WebGL shaders and UI of the 3D rescue simulation (`docs/sim3d.html`) and the Blender 4.0 scene builder (`blender_sim/build_blender_scene.py`).
+- **AI-Assisted Components:** AI coding assistance (Google Antigravity) was used to scaffold the pure-Node GeoTIFF/GeoPackage processing script (`scripts/run_analysis.js`), the Canvas-based web dashboard interface (`docs/index.html`), and documentation formatting. Claude Code (Anthropic) was used to write the WebGL shaders and UI of the 3D rescue simulation (`docs/sim3d.html`) and the Blender 4.0 scene builder (`blender_sim/build_blender_scene.py`). The voice-over in the product video is an AI text-to-speech voice (ElevenLabs) reading the team's own script.
 - **Outside-AOI context terrain:** In the 3D views, the landscape outside the dashed 87,612.54 ha AOI boundary is procedurally generated illustrative context, not analysed data. All analysis stays inside the AOI.
 - **Per-member breakdown:** see [TEAM_CONTRIBUTIONS.md](TEAM_CONTRIBUTIONS.md) for who did what, where AI was used, and Q&A preparation.
 - **Team Engineering, Analytical Decisions & Verification:** Problem framing, selection of the Sardoba 3D operational inspection concept, strict adherence to the development/validation split (`10` dev points vs. `36` validation points), dual-polarization backscatter threshold verification against wet-irrigation false positives, prioritization of `A373a` / `D045` drivable corridors and settlement edges, and presentation/demo validation were reviewed and directed by the team.
