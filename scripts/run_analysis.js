@@ -1008,7 +1008,9 @@ for (const r of valRows) {
   } else if (ref === 'flooded' && !predFlood) {
     category = 'missed_flooding';
     cntFN++;
-    note = `Likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=${dVV} dB, postVV=${postVVs[idx].toFixed(1)} dB)`;
+    note = dVV < 0
+      ? `Near-threshold miss: backscatter dropped but not past dVV<=-2.5 dB / postVV<=-14.2 dB (shallow or partly vegetated water) (dVV=${dVV} dB, postVV=${postVVs[idx].toFixed(1)} dB)`
+      : `No backscatter drop: likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=${dVV} dB, postVV=${postVVs[idx].toFixed(1)} dB)`;
   } else {
     category = 'correctly_non_flooded';
     cntTN++;
@@ -1055,7 +1057,7 @@ fs.writeFileSync(
     `potentially_exposed_all_roads,${exposedAllRoadsKm.toFixed(2)},km,Indicative (OSM postdates May 2020); clipped length across all highway classes in osm_roads.gpkg`,
     `diag_correctly_detected_flooding,${cntTP},count,Reference=flooded / Map=flooded (from 36 stratified validation points; sample count only)`,
     `diag_false_positives,${cntFP},count,Reference=non_flooded / Map=flooded (wet May irrigation or 1-day flood spread)`,
-    `diag_missed_flooding,${cntFN},count,Reference=flooded / Map=non_flooded (emergent crop double-bounce or 1-day water recession)`,
+    `diag_missed_flooding,${cntFN},count,Reference=flooded / Map=non_flooded (2 with no backscatter drop: double-bounce or 1-day recession; 2 near-threshold drops)`,
     `diag_correctly_non_flooded,${cntTN},count,Reference=non_flooded / Map=non_flooded`,
     `diag_uncertain_cases,${cntUnc},count,Strictly points with Reference suggested_label == uncertain`
   ].join('\n') + '\n'
@@ -1478,7 +1480,7 @@ const dashboardData = {
   validationSummary: [
     { category: 'Correctly detected flooding', ref: 'flooded', pred: 'flooded', count: cntTP, notes: 'Clear post-breach specular backscatter decrease (dVV <= -2.5 dB)' },
     { category: 'False positives', ref: 'non_flooded', pred: 'flooded', count: cntFP, notes: 'Wet May cotton/wheat irrigation or 1-day water advance (4 May S2 -> 5 May S1)' },
-    { category: 'Missed flooding', ref: 'flooded', pred: 'non_flooded', count: cntFN, notes: 'Emergent crop/vegetation double-bounce or 1-day shallow flood recession' },
+    { category: 'Missed flooding', ref: 'flooded', pred: 'non_flooded', count: cntFN, notes: 'VAL-04/06: no backscatter drop (double-bounce or 1-day recession); VAL-07/13: drop just short of thresholds' },
     { category: 'Correctly non-flooded', ref: 'non_flooded', pred: 'non_flooded', count: cntTN, notes: 'Dry agricultural plain & excluded reservoir drawdown' },
     { category: 'Uncertain cases', ref: 'uncertain', pred: 'Any', count: cntUnc, notes: 'Strictly points with reference suggested_label == uncertain' }
   ],

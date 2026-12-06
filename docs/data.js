@@ -54256,7 +54256,7 @@ window.FLOODGUARD_DATA = {
       "ref": "flooded",
       "pred": "non_flooded",
       "count": 4,
-      "notes": "Emergent crop/vegetation double-bounce or 1-day shallow flood recession"
+      "notes": "VAL-04/06: no backscatter drop (double-bounce or 1-day recession); VAL-07/13: drop just short of thresholds"
     },
     {
       "category": "Correctly non-flooded",
@@ -54332,7 +54332,7 @@ window.FLOODGUARD_DATA = {
       "post_vv_db": -6.81,
       "delta_vv_db": 5.13,
       "delta_vh_db": 1.06,
-      "notes": "Likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=5.13 dB, postVV=-6.8 dB)"
+      "notes": "No backscatter drop: likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=5.13 dB, postVV=-6.8 dB)"
     },
     {
       "point_id": "VAL-05",
@@ -54362,7 +54362,7 @@ window.FLOODGUARD_DATA = {
       "post_vv_db": -8.51,
       "delta_vv_db": 1.26,
       "delta_vh_db": 3.56,
-      "notes": "Likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=1.26 dB, postVV=-8.5 dB)"
+      "notes": "No backscatter drop: likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=1.26 dB, postVV=-8.5 dB)"
     },
     {
       "point_id": "VAL-07",
@@ -54377,7 +54377,7 @@ window.FLOODGUARD_DATA = {
       "post_vv_db": -12.12,
       "delta_vv_db": -2.15,
       "delta_vh_db": 1.17,
-      "notes": "Likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=-2.15 dB, postVV=-12.1 dB)"
+      "notes": "Near-threshold miss: backscatter dropped but not past dVV<=-2.5 dB / postVV<=-14.2 dB (shallow or partly vegetated water) (dVV=-2.15 dB, postVV=-12.1 dB)"
     },
     {
       "point_id": "VAL-08",
@@ -54467,7 +54467,7 @@ window.FLOODGUARD_DATA = {
       "post_vv_db": -13.26,
       "delta_vv_db": -1.96,
       "delta_vh_db": -4.22,
-      "notes": "Likely emergent vegetation/crop double-bounce or 1-day flood recession between 4 May S2 and 5 May S1 (dVV=-1.96 dB, postVV=-13.3 dB)"
+      "notes": "Near-threshold miss: backscatter dropped but not past dVV<=-2.5 dB / postVV<=-14.2 dB (shallow or partly vegetated water) (dVV=-1.96 dB, postVV=-13.3 dB)"
     },
     {
       "point_id": "VAL-14",
