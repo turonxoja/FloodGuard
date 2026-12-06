@@ -1,0 +1,11 @@
+point_id,label,model_output,result,delta_vv_db,post_vv_db,delta_vh_db,post_vh_db
+DEV-01,flooded,flooded,correct,-3.22,-17.30,-6.05,-22.45
+DEV-02,flooded,non_flooded,incorrect,-0.10,-11.30,-0.60,-20.01
+DEV-03,flooded,flooded,correct,-5.35,-16.59,-6.21,-24.53
+DEV-04,flooded,flooded,correct,-5.62,-17.17,-6.67,-24.54
+DEV-05,flooded,flooded,correct,-7.64,-19.14,-4.04,-24.32
+DEV-06,non_flooded,non_flooded,correct,3.42,-7.28,-0.07,-17.99
+DEV-07,non_flooded,non_flooded,correct,-0.94,-7.11,1.02,-14.97
+DEV-08,non_flooded,non_flooded,correct,4.74,-7.75,3.87,-15.82
+DEV-09,non_flooded,non_flooded,correct,4.05,-7.62,0.95,-17.40
+DEV-10,uncertain,non_flooded,uncertain_reference,0.47,-9.04,3.62,-13.82

@@ -353,11 +353,11 @@
             <span class="layer-meta">2,270 ha</span>
           </div>
           <div class="layer-item">
-            <label><input type="checkbox" id="lyr-safe-rd" checked onchange="drawMap()" /> <span class="swatch" style="background:var(--safe)"></span> <span data-i18n="lyrSafeRd">Open Safe Roads (Passable)</span></label>
+            <label><input type="checkbox" id="lyr-safe-rd" checked onchange="drawMap()" /> <span class="swatch" style="background:var(--safe)"></span> <span data-i18n="lyrSafeRd">Roads Outside Mapped Flood</span></label>
             <span class="layer-meta">525.5 km</span>
           </div>
           <div class="layer-item">
-            <label><input type="checkbox" id="lyr-road-driv" checked onchange="drawMap()" /> <span class="swatch" style="background:var(--road)"></span> <span data-i18n="lyrRoadDriv">Flooded / Blocked Roads</span></label>
+            <label><input type="checkbox" id="lyr-road-driv" checked onchange="drawMap()" /> <span class="swatch" style="background:var(--road)"></span> <span data-i18n="lyrRoadDriv">Potentially Exposed Roads</span></label>
             <span class="layer-meta">38.12 km</span>
           </div>
           <div class="layer-item">
@@ -413,7 +413,7 @@
       </div>
 
       <div class="map-disclaimer" data-i18n="disclaimer">
-        Interpretation Rule: Green roads are dry/open; red segments lie inside the mapped flood footprint (potentially exposed — field check required).
+        Interpretation Rule: Red segments lie inside the mapped flood footprint and are potentially exposed (not confirmed closed). Green segments lie outside it (passability not verified). Field check required.
       </div>
       <div class="coords-bar" id="coords-bar">40.4850°N, 68.3950°E</div>
     </div>
@@ -436,7 +436,7 @@
       <div class="card">
         <h2 data-i18n="repRoadTitle">Potentially Exposed Roads by OpenStreetMap Class</h2>
         <p class="lead" data-i18n="repRoadLead">
-          Road segments are geometrically clipped to the new-flood polygon in metric EPSG:32642. Separating drivable roads (38.12 km) from agricultural tracks and footpaths (50.64 km) prevents unpaved farm tracks from inflating road-closure estimates. All road totals are labeled indicative because current OSM mapping postdates May 2020.
+          Road segments are geometrically clipped to the new-flood polygon in metric EPSG:32642. Separating drivable roads (38.12 km) from agricultural tracks and footpaths (50.64 km) prevents unpaved farm tracks from inflating road-exposure estimates. All road totals are labeled indicative because current OSM mapping postdates May 2020.
         </p>
         <table>
           <thead>
@@ -647,14 +647,14 @@
       modePost: 'After (5 May)',
       modePre: 'Before (23 Apr)',
       modeSplit: 'Split ◄|►',
-      captionPost: '5 May 2020 post-breach flood extent, open green roads, and blocked red crossings.',
-      captionPre: '23 April 2020 pre-breach baseline — only permanent water & open roads.',
+      captionPost: '5 May 2020 post-breach flood extent; red = road segments inside the mapped flood (potentially exposed), green = outside it.',
+      captionPre: '23 April 2020 pre-breach baseline — permanent water only, no new flooding mapped.',
       captionSplit: 'Drag the white divider bar: Left = 23 Apr (Before), Right = 5 May (After).',
       layersTitle: 'Rescue & Analysis Layers',
       lyrFlood: 'New Flood Extent',
       lyrPerm: 'Permanent Water (Excluded)',
-      lyrSafeRd: 'Open Safe Roads (Passable)',
-      lyrRoadDriv: 'Flooded / Blocked Roads',
+      lyrSafeRd: 'Roads Outside Mapped Flood',
+      lyrRoadDriv: 'Potentially Exposed Roads',
       lyrCrop: 'Exposed Cropland',
       lyrRoadTrk: 'Farm Tracks & Paths',
       lyrVal: '36 Validation Points',
@@ -663,9 +663,9 @@
       btnBaseNat: 'Satellite Land Map',
       btnBaseSar: 'Sentinel-1 Radar',
       btnReset: 'Full Pilot Area',
-      disclaimer: 'Interpretation Rule: Green roads are dry/open; red segments lie inside the mapped flood footprint (potentially exposed — field check required).',
+      disclaimer: 'Interpretation Rule: Red segments lie inside the mapped flood footprint and are potentially exposed (not confirmed closed). Green segments lie outside it (passability not verified). Field check required.',
       repRoadTitle: 'Potentially Exposed Roads by OpenStreetMap Class',
-      repRoadLead: 'Road segments are geometrically clipped to the new-flood polygon in metric EPSG:32642. Separating drivable roads (38.12 km) from agricultural tracks and footpaths (50.64 km) prevents unpaved farm tracks from inflating road-closure estimates. All road totals are labeled indicative because current OSM mapping postdates May 2020.',
+      repRoadLead: 'Road segments are geometrically clipped to the new-flood polygon in metric EPSG:32642. Separating drivable roads (38.12 km) from agricultural tracks and footpaths (50.64 km) prevents unpaved farm tracks from inflating road-exposure estimates. All road totals are labeled indicative because current OSM mapping postdates May 2020.',
       thClass: 'OSM Highway Class', thDriv: 'Drivable', thExpKm: 'Exposed (km)', thAoiKm: 'Pilot AOI Total', thShare: 'Share Flooded',
       repLandTitle: 'Pilot Area Land & Water Accounting',
       repLandLead: 'Computed strictly inside 01_aoi/pilot_boundary.gpkg across Sardoba, Akaltyn, and Mirzaabad districts (2903 × 3018 pixels at 10 m resolution).',
@@ -710,14 +710,14 @@
       modePost: 'Keyin (5-may)',
       modePre: 'Oldin (23-aprel)',
       modeSplit: 'Solishtirish ◄|►',
-      captionPost: '5-may holati: ko\'k — yangi toshqin, yashil — ochiq yo\'llar, qizil — suv bosgan yopiq yo\'llar.',
-      captionPre: '23-aprel (toshqindan oldin): faqat suv ombori va barcha yo\'llar ochiq.',
+      captionPost: '5-may holati: ko\'k — yangi toshqin, qizil — toshqin chegarasidagi yo\'llar (ehtimoliy ta\'sir), yashil — chegaradan tashqaridagi yo\'llar.',
+      captionPre: '23-aprel (toshqindan oldin): faqat doimiy suv, yangi toshqin aniqlanmagan.',
       captionSplit: 'Oq chiziqni suring: Chapda = 23-aprel (Oldin), O\'ngda = 5-may (Keyin).',
       layersTitle: 'Qutqaruv va Tahlil Qatlamlari',
       lyrFlood: 'Yangi toshqin hududi',
       lyrPerm: 'Doimiy suv (suv ombori)',
-      lyrSafeRd: 'Ochiq xavfsiz yo\'llar (yashil)',
-      lyrRoadDriv: 'Suv bosgan yopiq yo\'llar (qizil)',
+      lyrSafeRd: 'Toshqin chegarasidan tashqaridagi yo\'llar (yashil)',
+      lyrRoadDriv: 'Ehtimoliy ta\'sirdagi yo\'llar (qizil)',
       lyrCrop: 'Suv ostidagi dalalar',
       lyrRoadTrk: 'Dala va tuproq yo\'llar',
       lyrVal: '36 ta tekshiruv nuqtasi',
@@ -726,7 +726,7 @@
       btnBaseNat: 'Tabiiy Xarita',
       btnBaseSar: 'Sentinel-1 Radar',
       btnReset: 'To\'liq hudud',
-      disclaimer: 'Qoida: Yashil yo\'llar — quruq va ochiq; qizil qismlar — toshqin chegarasida (joyida tekshirish talab etiladi).',
+      disclaimer: 'Qoida: qizil qismlar toshqin chegarasida — ehtimoliy ta\'sir (yopilgani tasdiqlanmagan); yashil qismlar chegaradan tashqarida (o\'tish mumkinligi tekshirilmagan). Joyida tekshirish talab etiladi.',
       repRoadTitle: 'Yo\'l turlari bo\'yicha suv ostida qolgan masofa (OSM)',
       repRoadLead: 'Yo\'llar EPSG:32642 metr tizimida aynan toshqin chegarasi bo\'yicha kesib hisoblandi. Avtomobil yo\'llarini (38,12 km) oddiy dala yo\'llaridan (50,64 km) ajratib ko\'rsatish natijani sun\'iy oshirib yuborishdan saqlaydi.',
       thClass: 'OSM yo\'l turi', thDriv: 'Mashina yuradimi', thExpKm: 'Suvda (km)', thAoiKm: 'Jami hududda', thShare: 'Ulushi',
@@ -755,14 +755,14 @@
   };
 
   const TYPE_LABELS = {
-    en: { road: 'Blocked Road', settlement_edge: 'Settlement Risk', cropland: 'Cropland Basin', mixed: 'Field Check' },
-    uz: { road: 'Yopiq yo\'l', settlement_edge: 'Aholi xavfi', cropland: 'Ekin maydoni', mixed: 'Tekshiruv zonasi' }
+    en: { road: 'Exposed Road', settlement_edge: 'Settlement Risk', cropland: 'Cropland Basin', mixed: 'Field Check' },
+    uz: { road: 'Ta\'sirdagi yo\'l', settlement_edge: 'Aholi xavfi', cropland: 'Ekin maydoni', mixed: 'Tekshiruv zonasi' }
   };
 
   function translateReasonUz(text) {
     if (currentLang !== 'uz') return text;
     return text
-      .replace(/Potentially exposed (\w+) drivable road \(([^)]+)\): (\d+) m clipped inside new flood corridor/, 'Suv bosgan avtomobil yo\'li ($2, $1): $3 metr qismi suv ostida — yashil yo\'ldan aylanib o\'ting')
+      .replace(/Potentially exposed (\w+) drivable road \(([^)]+)\): (\d+) m clipped inside new flood corridor/, 'Ehtimoliy ta\'sirdagi avtomobil yo\'li ($2, $1): $3 metr qismi toshqin chegarasida — joyida tekshiring')
       .replace(/Settlement margin \(WorldCover built-up ([\d.]+) ha within 30 m of ([\d.]+) ha floodwater\); verify potential double-bounce/, 'Aholi punkti cheti ($2 ga toshqin suviga 30 m yaqinlikda $1 ga uylar); birinchi navbatda tekshiring')
       .replace(/Major contiguous flooded cropland basin \(([\d.]+) ha exposed cropland within 3x3 km sector\)/, 'Yirik yaxlit suv bosgan ekin maydoni (3×3 km sektorda $1 gektar dala)')
       .replace(/Ambiguous shallow-flood vs\. May cotton\/wheat irrigation zone \(([\d.]+) ha near threshold margin\) requiring field check/, 'Sayoz toshqin yoki sug\'orilgan dala bo\'lishi mumkin bo\'lgan hudud ($1 ga) — joyida tekshirish kerak');
@@ -964,7 +964,7 @@
       }
     });
 
-    // 4. Open Safe Roads (Green — 525.5 km from S3D.safeRoads in scene coords!)
+    // 4. Roads outside mapped flood (Green — 525.5 km from S3D.safeRoads in scene coords!)
     if (document.getElementById('lyr-safe-rd').checked && S3D && S3D.safeRoads) {
       ctx.save();
       ctx.beginPath(); ctx.rect(ox, oy, dw, dh); ctx.clip();
@@ -983,7 +983,7 @@
       ctx.restore();
     }
 
-    // 5. Flooded / Blocked Roads (Red) & Farm Tracks (Orange)
+    // 5. Potentially exposed roads (Red) & Farm Tracks (Orange)
     const showDriv = document.getElementById('lyr-road-driv').checked;
     const showTrk  = document.getElementById('lyr-road-trk').checked;
     if (showDriv || showTrk) {

@@ -4,417 +4,610 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sardoba 3D Flood & Rescue Simulation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet" />
   <script src="sim3d_data.js"></script>
   <style>
     :root {
-      --surface: rgba(255, 255, 255, 0.95);
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #475569;
-      --primary: #1d4ed8;
-      --safe: #16a34a;
-      --danger: #dc2626;
-      --warn: #ea580c;
+      --glass: rgba(12, 19, 32, 0.80);
+      --glass-hi: rgba(255, 255, 255, 0.06);
+      --line: rgba(255, 255, 255, 0.10);
+      --text: #eaf0f8;
+      --muted: #9aa9bd;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --safe: #22c55e;
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+      --crop: #fb923c;
+      --tree: #16a34a;
+      --radius: 14px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
-      background: #d6e4f2;
+      font-family: "Inter", -apple-system, "Segoe UI", sans-serif;
+      background: #cfdcea;
       color: var(--text);
-      height: 100vh;
       overflow: hidden;
       user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    .ms {
+      font-family: "Material Symbols Rounded";
+      font-weight: normal; font-style: normal;
+      font-size: 18px; line-height: 1;
+      letter-spacing: normal; text-transform: none;
+      display: inline-block; white-space: nowrap; direction: ltr;
+      font-feature-settings: "liga"; -webkit-font-feature-settings: "liga";
+      font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24;
+      flex-shrink: 0;
     }
     #stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
-    canvas { width: 100%; height: 100%; display: block; }
-
-    /* Left Rescuer Command Panel */
-    .rescue-panel {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      width: 322px;
-      max-height: calc(100vh - 135px);
-      overflow-y: auto;
-      background: var(--surface);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 15px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(8, 18, 34, 0.28) 100%);
     }
-    .rescue-panel h3 { font-size: 14.5px; font-weight: 700; color: var(--text); }
-    .rescue-panel p.sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
 
-    .legend-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 7px;
-      padding: 9px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--line);
+      box-shadow: 0 12px 32px rgba(2, 8, 23, 0.35);
     }
-    .leg-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
-    .leg-left { display: flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 500; }
-    .line-icon { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
-    .box-icon { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 
-    .hotspot-title {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.4px; color: var(--muted); margin-bottom: 2px;
+    /* ---------- Left panel ---------- */
+    .panel {
+      position: absolute; top: 14px; left: 14px; z-index: 10;
+      width: 318px; max-height: calc(100% - 150px);
+      border-radius: var(--radius);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      transition: transform .25s ease, opacity .25s ease;
     }
-    .hotspot-list { display: flex; flex-direction: column; gap: 5px; }
+    body.panel-hidden .panel { transform: translateX(-110%); opacity: 0; pointer-events: none; }
+    .panel-head {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 14px 11px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.45);
+    }
+    .brand-badge .ms { font-size: 22px; color: #fff; }
+    .brand-txt { flex: 1; min-width: 0; }
+    .brand-txt h3 { font-size: 14px; font-weight: 700; letter-spacing: .1px; }
+    .brand-txt p { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+    .icon-btn {
+      width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--glass-hi); color: var(--text); cursor: pointer;
+      display: grid; place-items: center; transition: .15s;
+    }
+    .icon-btn:hover { background: rgba(56, 189, 248, 0.18); border-color: rgba(56,189,248,.5); }
+
+    .panel-body { overflow-y: auto; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 14px; }
+    .panel-body::-webkit-scrollbar { width: 6px; }
+    .panel-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 6px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .kpi {
+      background: var(--glass-hi); border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 8px 7px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .kpi .ms { font-size: 17px; }
+    .kpi b { font-size: 13px; font-weight: 700; letter-spacing: -.2px; }
+    .kpi b small { font-size: 10px; font-weight: 600; color: var(--muted); margin-left: 1px; }
+    .kpi span.k { font-size: 10px; color: var(--muted); line-height: 1.25; }
+
+    .sec-title {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px;
+      color: var(--muted); margin-bottom: 7px;
+    }
+    .sec-title .ms { font-size: 15px; }
+
+    .layer-list { display: flex; flex-direction: column; gap: 2px; }
+    .layer {
+      display: flex; align-items: center; gap: 9px;
+      padding: 6px 6px; border-radius: 8px; cursor: pointer; transition: background .12s;
+    }
+    .layer:hover { background: var(--glass-hi); }
+    .layer .lic {
+      width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+      background: rgba(255,255,255,.07);
+    }
+    .layer .lic .ms { font-size: 16px; }
+    .layer .lname { flex: 1; font-size: 12.5px; font-weight: 500; }
+    .layer .lval { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .layer .lval.danger { color: #fb7185; font-weight: 700; }
+
+    /* toggle switch */
+    .sw {
+      appearance: none; -webkit-appearance: none; flex-shrink: 0;
+      width: 30px; height: 17px; border-radius: 99px; position: relative; cursor: pointer;
+      background: rgba(255,255,255,.18); transition: background .18s;
+    }
+    .sw::before {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+      border-radius: 50%; background: #fff; transition: transform .18s;
+      box-shadow: 0 1px 3px rgba(0,0,0,.35);
+    }
+    .sw:checked { background: var(--accent-2); }
+    .sw:checked::before { transform: translateX(13px); }
+
+    .hs-list { display: flex; flex-direction: column; gap: 6px; }
     .hs-btn {
-      text-align: left; border: 1px solid #e2e8f0; background: #ffffff;
-      border-radius: 6px; padding: 7px 9px; cursor: pointer; transition: 0.12s;
+      display: flex; align-items: center; gap: 10px; text-align: left;
+      border: 1px solid var(--line); background: var(--glass-hi); color: var(--text);
+      border-radius: 10px; padding: 8px 9px; cursor: pointer; transition: .14s; font-family: inherit;
     }
-    .hs-btn:hover { border-color: var(--primary); background: #eff6ff; }
-    .hs-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
-    .hs-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+    .hs-btn:hover { border-color: rgba(56,189,248,.55); background: rgba(56,189,248,.10); }
+    .hs-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; }
+    .hs-ic .ms { font-size: 18px; color: #fff; }
+    .hs-txt { flex: 1; min-width: 0; }
+    .hs-top { font-size: 12px; font-weight: 600; line-height: 1.3; }
+    .hs-sub { font-size: 10.8px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+    .hs-btn > .ms { color: var(--muted); font-size: 18px; }
 
-    /* Top-Right Controls */
-    .top-right-bar {
-      position: absolute; top: 14px; right: 14px; z-index: 10;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    .note {
+      display: flex; gap: 8px; align-items: flex-start;
+      font-size: 10.8px; line-height: 1.45; color: var(--muted);
+      background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.22);
+      border-radius: 10px; padding: 8px 9px;
     }
-    .mouse-guide {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
-      padding: 6px 11px; font-size: 11.5px; color: var(--text);
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-    }
-    .cam-btns { display: flex; gap: 6px; }
-    .sm-btn {
-      border: 1px solid var(--border); background: var(--surface); padding: 5px 10px;
-      border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--text); cursor: pointer;
-    }
-    .sm-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .note .ms { font-size: 16px; color: var(--accent); margin-top: 1px; }
 
-    /* 3D Floating Callout Labels */
+    .fab-panel {
+      position: absolute; top: 14px; left: 14px; z-index: 11;
+      width: 42px; height: 42px; border-radius: 12px; color: var(--text);
+      display: none; place-items: center; cursor: pointer;
+    }
+    body.panel-hidden .fab-panel { display: grid; }
+
+    /* ---------- Top-right controls ---------- */
+    .tr { position: absolute; top: 14px; right: 14px; z-index: 10; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .guide {
+      display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 10px;
+      font-size: 11.5px; color: var(--text);
+    }
+    .guide span { display: inline-flex; align-items: center; gap: 5px; }
+    .guide .ms { font-size: 16px; color: var(--accent); }
+    .guide i { font-style: normal; color: var(--muted); }
+    .cam-row { display: flex; gap: 6px; align-items: center; }
+    .cam-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 11px; border-radius: 10px; font-family: inherit;
+      font-size: 12px; font-weight: 600; color: var(--text); cursor: pointer; transition: .14s;
+    }
+    .cam-btn .ms { font-size: 17px; color: var(--accent); }
+    .cam-btn:hover { border-color: rgba(56,189,248,.6); background: rgba(14, 30, 52, .9); }
+    .compass {
+      width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+      display: grid; place-items: center; position: relative; padding: 0;
+    }
+    .compass .needle { font-size: 22px; color: #f43f5e; transition: transform .05s linear; }
+    .compass b { position: absolute; top: 1px; font-size: 8.5px; font-weight: 800; color: var(--text); }
+
+    /* ---------- 3D labels ---------- */
     #labels-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
     .pin3d {
-      position: absolute; transform: translate(-50%, -100%);
+      position: absolute; left: 0; top: 0; --x: -999px; --y: -999px;
+      transform: translate(var(--x), var(--y)) translate(-50%, calc(-100% - 8px));
+      will-change: transform;
       pointer-events: auto; cursor: pointer;
-      background: rgba(15, 23, 42, 0.88); color: #fff;
-      padding: 4px 8px; border-radius: 5px; font-size: 11px; font-weight: 600;
-      white-space: nowrap; border: 1.5px solid #fff;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.28); transition: transform 0.1s;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 9px 4px 4px; border-radius: 99px;
+      background: rgba(12, 19, 32, 0.88); color: #fff;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow: 0 6px 18px rgba(2,8,23,.4);
+      transition: transform .12s;
     }
-    .pin3d:hover { transform: translate(-50%, -106%) scale(1.06); z-index: 9; }
+    .pin3d .pi { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+    .pin3d .pi .ms { font-size: 14px; color: #fff; }
     .pin3d::after {
-      content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
-      border-width: 6px 5px 0 5px; border-style: solid;
-      border-color: #fff transparent transparent transparent;
+      content: ""; position: absolute; left: 50%; bottom: -9px; width: 2px; height: 9px;
+      transform: translateX(-50%); background: rgba(255,255,255,.85);
     }
-    .pin3d.road { background: #dc2626; }
-    .pin3d.settle { background: #d97706; }
-    .pin3d.breach { background: #0f172a; border-color: #38bdf8; }
-    .pin3d.crop { background: #1d4ed8; }
+    .pin3d::before {
+      content: ""; position: absolute; left: 50%; bottom: -13px; width: 7px; height: 7px; border-radius: 50%;
+      transform: translateX(-50%); background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25);
+    }
+    .pin3d:hover { transform: translate(var(--x), var(--y)) translate(-50%, calc(-100% - 11px)) scale(1.05); z-index: 9; }
+    .c-breach { background: linear-gradient(135deg,#0ea5e9,#2563eb); }
+    .c-road   { background: linear-gradient(135deg,#f43f5e,#be123c); }
+    .c-settle { background: linear-gradient(135deg,#f59e0b,#d97706); }
+    .c-crop   { background: linear-gradient(135deg,#fb923c,#ea580c); }
+    .c-aoi    { background: linear-gradient(135deg,#64748b,#334155); }
 
-    /* Bottom Mode & Timeline Bar */
-    .timeline-bar {
-      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-      width: min(820px, calc(100% - 28px));
-      background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
-      padding: 10px 16px; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.15);
-      z-index: 10; display: flex; flex-direction: column; gap: 8px;
+    /* ---------- Bottom timeline ---------- */
+    .timeline {
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 10;
+      width: min(860px, calc(100% - 28px));
+      border-radius: 16px; padding: 10px 12px 11px;
+      display: flex; flex-direction: column; gap: 9px;
     }
-    .mode-pills {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .mode {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--line); background: var(--glass-hi); color: var(--muted);
+      padding: 7px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; font-family: inherit;
+      cursor: pointer; transition: .15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .mode-pill {
-      border: 1px solid #cbd5e1; background: #f8fafc; color: var(--muted);
-      padding: 6px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
-      cursor: pointer; text-align: center; transition: 0.15s;
+    .mode .ms { font-size: 17px; }
+    .mode:hover { color: var(--text); border-color: rgba(56,189,248,.45); }
+    .mode.active {
+      color: #fff; border-color: transparent;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, .45);
     }
-    .mode-pill:hover { border-color: var(--primary); color: var(--text); }
-    .mode-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .tl-row { display: flex; align-items: center; gap: 12px; }
+    .play {
+      width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer; flex-shrink: 0;
+      display: grid; place-items: center; color: #0b1220; background: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,.3); transition: transform .12s;
+    }
+    .play:hover { transform: scale(1.06); }
+    .play .ms { font-size: 24px; }
+    .tl-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .tl-status { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .tl-status .chip {
+      flex-shrink: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .3px;
+      padding: 2px 7px; border-radius: 99px; background: rgba(56,189,248,.16); color: #7dd3fc;
+    }
+    .tl-status .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    input[type=range] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 99px; cursor: pointer;
+      background: linear-gradient(90deg, #38bdf8 0%, #38bdf8 var(--p, 34%), rgba(255,255,255,.16) var(--p, 34%));
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; border: 3px solid #0ea5e9; box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #0ea5e9;
+    }
+    .ticks { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); font-weight: 600; padding: 0 2px; }
 
-    .tl-head { display: flex; align-items: center; gap: 12px; }
-    .play-btn {
-      border: none; background: #0f172a; color: #fff; font-weight: 600;
-      font-size: 12px; padding: 6px 13px; border-radius: 6px; cursor: pointer; min-width: 102px;
+    #loader {
+      position: absolute; inset: 0; z-index: 30; display: grid; place-items: center;
+      background: radial-gradient(circle at 50% 40%, #13233b, #070d18);
+      transition: opacity .5s ease;
     }
-    .tl-status { font-size: 12.5px; font-weight: 600; flex: 1; color: var(--text); }
+    #loader.done { opacity: 0; pointer-events: none; }
+    #loader .box { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; }
+    #loader .ms { font-size: 40px; color: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .35; transform: scale(.92); } }
+
+    @media (max-width: 980px) { .guide { display: none; } }
+    @media (max-width: 760px) {
+      .panel { width: calc(100% - 28px); max-height: 55%; }
+      .modes { grid-template-columns: repeat(2, 1fr); }
+      .cam-btn span.t { display: none; }
+      .ticks { display: none; }
+    }
   </style>
 </head>
 <body>
 
 <div id="stage">
   <canvas id="glcanvas"></canvas>
+  <div class="vignette"></div>
   <div id="labels-layer"></div>
 
-  <!-- Left Rescuer Panel -->
-  <aside class="rescue-panel">
-    <div>
-      <h3 id="ui-title">Rescue Operations 3D View</h3>
-      <p class="sub" id="ui-sub">
-        Real-time dam-breach flood surge, 5 May satellite impact state, and present-day terrain view.
-      </p>
+  <div id="loader"><div class="box"><span class="ms">flood</span><span data-t="loading">Building 3D terrain…</span></div></div>
+
+  <!-- Left panel -->
+  <button class="fab-panel glass" id="btn-show-panel" title="Layers"><span class="ms">layers</span></button>
+  <aside class="panel glass">
+    <div class="panel-head">
+      <div class="brand-badge"><span class="ms">flood</span></div>
+      <div class="brand-txt">
+        <h3 data-t="title">Rescue Operations 3D</h3>
+        <p data-t="sub">Sardoba dam breach · 1 May 2020</p>
+      </div>
+      <button class="icon-btn" id="btn-hide-panel" title="Hide panel"><span class="ms">left_panel_close</span></button>
     </div>
 
-    <div class="legend-box">
-      <div class="leg-row">
-        <label class="leg-left"><input type="checkbox" id="chk-safe-rd" checked /> <span class="line-icon" style="background:var(--safe)"></span> <span id="lbl-safe-rd">Open Safe Roads</span></label>
-        <span style="color:var(--muted);font-size:11px">525.5 km</span>
+    <div class="panel-body">
+      <div class="kpis">
+        <div class="kpi"><span class="ms" style="color:#38bdf8">water</span><b id="kpi-flood"></b><span class="k" data-t="kFlood">Newly flooded</span></div>
+        <div class="kpi"><span class="ms" style="color:#fb7185">remove_road</span><b id="kpi-roads"></b><span class="k" data-t="kRoads">Drivable roads exposed</span></div>
+        <div class="kpi"><span class="ms" style="color:#fb923c">agriculture</span><b id="kpi-crop"></b><span class="k" data-t="kCrop">Cropland exposed</span></div>
       </div>
-      <div class="leg-row">
-        <label class="leg-left"><input type="checkbox" id="chk-exp-rd" checked /> <span class="line-icon" style="background:var(--danger)"></span> <span id="lbl-exp-rd">Flooded / Blocked Roads</span></label>
-        <span style="color:var(--danger);font-weight:700;font-size:11px">38.12 km</span>
-      </div>
-      <div class="leg-row">
-        <label class="leg-left"><input type="checkbox" id="chk-bldg" checked /> <span class="box-icon" style="background:var(--warn)"></span> <span id="lbl-bldg">Settlements & At-Risk Homes</span></label>
-        <span style="color:var(--muted);font-size:11px">7,195</span>
-      </div>
-      <div class="leg-row">
-        <label class="leg-left"><input type="checkbox" id="chk-crop" /> <span class="box-icon" style="background:#f59e0b"></span> <span id="lbl-crop">Exposed Cropland Tint</span></label>
-        <span style="color:var(--muted);font-size:11px">6,049 ha</span>
-      </div>
-      <div class="leg-row">
-        <label class="leg-left"><input type="checkbox" id="chk-tree" checked /> <span class="box-icon" style="background:#15803d"></span> <span id="lbl-tree">Trees & Shelterbelts</span></label>
-        <span style="color:var(--muted);font-size:11px">1,494</span>
-      </div>
-      <div class="leg-row">
-        <label class="leg-left"><input type="checkbox" id="chk-pins" checked onchange="updatePinsVisibility()" /> <span class="box-icon" style="background:#0f172a"></span> <span id="lbl-pins">3D Rescue Labels</span></label>
-      </div>
-    </div>
 
-    <div>
-      <div class="hotspot-title" id="ui-hs-hdr">Quick Fly-To Rescue Zones</div>
-      <div class="hotspot-list" id="hs-list"></div>
+      <div>
+        <div class="sec-title"><span class="ms">layers</span><span data-t="layers">Map layers</span></div>
+        <div class="layer-list">
+          <label class="layer"><span class="lic"><span class="ms" style="color:var(--safe)">route</span></span><span class="lname" data-t="lSafe">Roads outside mapped flood</span><span class="lval">525.5 km</span><input type="checkbox" class="sw" id="chk-safe-rd" checked /></label>
+          <label class="layer"><span class="lic"><span class="ms" style="color:var(--danger)">remove_road</span></span><span class="lname" data-t="lExp">Potentially exposed roads</span><span class="lval danger" id="val-exp"></span><input type="checkbox" class="sw" id="chk-exp-rd" checked /></label>
+          <label class="layer"><span class="lic"><span class="ms" style="color:var(--warn)">home_work</span></span><span class="lname" data-t="lBldg">Settlements &amp; homes</span><span class="lval" id="val-bldg"></span><input type="checkbox" class="sw" id="chk-bldg" checked /></label>
+          <label class="layer"><span class="lic"><span class="ms" style="color:var(--crop)">agriculture</span></span><span class="lname" data-t="lCrop">Exposed cropland tint</span><span class="lval" id="val-crop"></span><input type="checkbox" class="sw" id="chk-crop" /></label>
+          <label class="layer"><span class="lic"><span class="ms" style="color:var(--tree)">forest</span></span><span class="lname" data-t="lTree">Trees &amp; shelterbelts</span><span class="lval" id="val-tree"></span><input type="checkbox" class="sw" id="chk-tree" checked /></label>
+          <label class="layer"><span class="lic"><span class="ms" style="color:#e2e8f0">crop_free</span></span><span class="lname" data-t="lAoi">Analysis boundary (AOI)</span><span class="lval">87,612.54 ha</span><input type="checkbox" class="sw" id="chk-aoi" checked /></label>
+          <label class="layer"><span class="lic"><span class="ms" style="color:var(--accent)">label</span></span><span class="lname" data-t="lPins">3D rescue labels</span><span class="lval"></span><input type="checkbox" class="sw" id="chk-pins" checked /></label>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title"><span class="ms">near_me</span><span data-t="fly">Quick fly-to rescue zones</span></div>
+        <div class="hs-list" id="hs-list"></div>
+      </div>
+
+      <div class="note"><span class="ms">info</span><span data-t="note">Outside the dashed AOI boundary the landscape is illustrative context only — it is not analysed data.</span></div>
     </div>
   </aside>
 
-  <!-- Top Right Guide -->
-  <div class="top-right-bar">
-    <div class="mouse-guide" id="ui-mouse">
-      <b>Left Drag:</b> Rotate • <b>Right Drag:</b> Move (Pan) • <b>Wheel:</b> Zoom
+  <!-- Top-right -->
+  <div class="tr">
+    <div class="guide glass">
+      <span><span class="ms">mouse</span><i data-t="gLeft">Left drag</i>&nbsp;<b data-t="gRot">Rotate</b></span>
+      <span><span class="ms">pan_tool</span><i data-t="gRight">Right drag</i>&nbsp;<b data-t="gPan">Pan</b></span>
+      <span><span class="ms">zoom_in</span><i data-t="gWheel">Wheel</i>&nbsp;<b data-t="gZoom">Zoom</b></span>
     </div>
-    <div class="cam-btns">
-      <button class="sm-btn" onclick="flyOverview()" id="btn-ov">Overview</button>
-      <button class="sm-btn" onclick="flyBreach()" id="btn-br">Dam Breach</button>
-      <button class="sm-btn" onclick="flyTopDown()" id="btn-td">Top Map</button>
+    <div class="cam-row">
+      <button class="cam-btn glass" onclick="flyOverview()"><span class="ms">zoom_out_map</span><span class="t" data-t="bOv">Overview</span></button>
+      <button class="cam-btn glass" onclick="flyBreach()"><span class="ms">water_damage</span><span class="t" data-t="bBr">Dam breach</span></button>
+      <button class="cam-btn glass" onclick="flyTopDown()"><span class="ms">map</span><span class="t" data-t="bTd">Top view</span></button>
+      <button class="compass glass" onclick="northUp()" title="North up"><b>N</b><span class="ms needle" id="needle">navigation</span></button>
     </div>
   </div>
 
-  <!-- Bottom 4-Mode Selector + Scrubber -->
-  <div class="timeline-bar">
-    <div class="mode-pills">
-      <button class="mode-pill" id="mp-pre" onclick="selectState('pre')">1. Pre-Breach (23 Apr)</button>
-      <button class="mode-pill active" id="mp-sim" onclick="selectState('sim')">2. ▶ Live Flood Surge</button>
-      <button class="mode-pill" id="mp-may5" onclick="selectState('may5')">3. 5 May Impact (Radar)</button>
-      <button class="mode-pill" id="mp-now" onclick="selectState('now')">4. Present State (Today)</button>
+  <!-- Bottom timeline -->
+  <div class="timeline glass">
+    <div class="modes">
+      <button class="mode" id="mp-pre" onclick="selectState('pre')"><span class="ms">history</span><span data-t="mPre">Pre-breach · 23 Apr</span></button>
+      <button class="mode" id="mp-sim" onclick="selectState('sim')"><span class="ms">waves</span><span data-t="mSim">Flood surge · 1–3 May</span></button>
+      <button class="mode active" id="mp-may5" onclick="selectState('may5')"><span class="ms">satellite_alt</span><span data-t="mMay5">Radar impact · 5 May</span></button>
+      <button class="mode" id="mp-now" onclick="selectState('now')"><span class="ms">event_available</span><span data-t="mNow">Present state</span></button>
     </div>
-    <div class="tl-head">
-      <button class="play-btn" id="btn-play" onclick="togglePlay()">⏸ Pause</button>
-      <div class="tl-status" id="tl-status">1 May 2020 — Sardoba Dam Breach Outflow Surge</div>
-      <input type="range" id="tl-slider" min="0" max="1000" value="340" style="width:240px" oninput="scrub(this.value)" />
+    <div class="tl-row">
+      <button class="play" id="btn-play" onclick="togglePlay()" title="Play / Pause"><span class="ms" id="play-ic">play_arrow</span></button>
+      <div class="tl-info">
+        <div class="tl-status"><span class="chip" id="tl-chip">5 MAY</span><span class="txt" id="tl-status"></span></div>
+        <input type="range" id="tl-slider" min="0" max="1000" value="780" oninput="scrub(this.value)" />
+        <div class="ticks"><span>23 Apr</span><span>1 May</span><span>3 May</span><span>5 May</span><span data-t="today">Today</span></div>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
 const S = window.FLOODGUARD_3D;
+const SW = S.sceneWidthKm, SH = S.sceneHeightKm;
 const canvas = document.getElementById('glcanvas');
 const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
 gl.getExtension('OES_element_index_uint');
 
-let lang = 'en';
+const fmt2 = n => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = n => Number(n).toLocaleString('en-US');
+const M = S.metrics;
 
+// ============================================================================
+// i18n (EN / UZ) — parent dashboard sends {lang} via postMessage
+// ============================================================================
+let lang = 'en';
+const T = {
+  loading: ['Building 3D terrain…', '3D relyef tayyorlanmoqda…'],
+  title: ['Rescue Operations 3D', 'Qutqaruv 3D ko\'rinishi'],
+  sub: ['Sardoba dam breach · 1 May 2020', 'Sardoba to\'g\'oni yorilishi · 1-may 2020'],
+  kFlood: ['Newly flooded', 'Yangi suv bosgan'],
+  kRoads: ['Drivable roads exposed', 'Suv bosgan yo\'llar'],
+  kCrop: ['Cropland exposed', 'Suv bosgan ekinzor'],
+  layers: ['Map layers', 'Xarita qatlamlari'],
+  lSafe: ['Roads outside mapped flood', 'Toshqin chegarasidan tashqaridagi yo\'llar'],
+  lExp: ['Potentially exposed roads', 'Ehtimoliy ta\'sirdagi yo\'llar'],
+  lBldg: ['Settlements & homes', 'Uylar va mahallalar'],
+  lCrop: ['Exposed cropland tint', 'Suv bosgan dalalar rangi'],
+  lTree: ['Trees & shelterbelts', 'Daraxtlar va ihotazorlar'],
+  lAoi: ['Analysis boundary (AOI)', 'Tahlil chegarasi (AOI)'],
+  lPins: ['3D rescue labels', '3D belgilar'],
+  fly: ['Quick fly-to rescue zones', 'Muhim nuqtalarga tez o\'tish'],
+  note: ['Outside the dashed AOI boundary the landscape is illustrative context only — it is not analysed data.',
+         'Shtrixli AOI chegarasidan tashqaridagi relyef faqat vizual fon — tahlil qilingan ma\'lumot emas.'],
+  gLeft: ['Left drag', 'Chap tugma'], gRot: ['Rotate', 'aylantirish'],
+  gRight: ['Right drag', 'O\'ng tugma'], gPan: ['Pan', 'surish'],
+  gWheel: ['Wheel', 'G\'ildirak'], gZoom: ['Zoom', 'yaqinlashtirish'],
+  bOv: ['Overview', 'Umumiy'], bBr: ['Dam breach', 'To\'g\'on'], bTd: ['Top view', 'Tepadan'],
+  mPre: ['Pre-breach · 23 Apr', 'Toshqindan oldin · 23-apr'],
+  mSim: ['Flood surge · 1–3 May', 'Toshqin oqimi · 1–3-may'],
+  mMay5: ['Radar impact · 5 May', 'Radar natijasi · 5-may'],
+  mNow: ['Present state', 'Hozirgi holat'],
+  today: ['Today', 'Bugun']
+};
+function applyLang() {
+  const k = lang === 'uz' ? 1 : 0;
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const e = T[el.dataset.t]; if (e) el.textContent = e[k];
+  });
+  buildCalloutUI();
+  syncTimelineText();
+}
+window.addEventListener('message', e => {
+  if (e.data && e.data.lang) { lang = e.data.lang; applyLang(); }
+});
+
+document.getElementById('kpi-flood').innerHTML = `${fmt2(M.newlyFloodedAreaHa)}<small>ha</small>`;
+document.getElementById('kpi-roads').innerHTML = `${fmt2(M.exposedDrivableRoadsKm)}<small>km</small>`;
+document.getElementById('kpi-crop').innerHTML  = `${fmt2(M.exposedCroplandHa)}<small>ha</small>`;
+document.getElementById('val-exp').textContent  = `${fmt2(M.exposedDrivableRoadsKm)} km`;
+document.getElementById('val-crop').textContent = `${fmt0(Math.round(M.exposedCroplandHa))} ha`;
+document.getElementById('val-bldg').textContent = fmt0(S.buildings.length);
+document.getElementById('val-tree').textContent = fmt0(S.trees.length);
+
+document.getElementById('btn-hide-panel').onclick = () => document.body.classList.add('panel-hidden');
+document.getElementById('btn-show-panel').onclick = () => document.body.classList.remove('panel-hidden');
+if (window.innerWidth < 760) document.body.classList.add('panel-hidden');
+
+// ============================================================================
+// Callouts
+// ============================================================================
+const P = S.prioritySites;
 const CALLOUTS = [
-  {
-    key: 'breach', cls: 'breach', x: S.breachPoint.x, y: S.breachPoint.y, z: S.breachPoint.z + 0.35, zoomDist: 13.0,
-    en: '⚠ Dam Breach Origin (1 May)', uz: '⚠ To\'g\'on yorilgan joy (1-may)',
+  { cls: 'c-breach', icon: 'flood', x: S.breachPoint.x, y: S.breachPoint.y, z: S.breachPoint.z + 0.35, zoomDist: 13.0,
+    en: 'Dam breach origin (1 May)', uz: 'To\'g\'on yorilgan joy (1-may)',
     subEn: 'Sardoba Reservoir western embankment breach — surge origin',
-    subUz: 'Sardoba suv ombori g\'arbiy dambasi yorilgan nuqta'
-  },
-  {
-    key: 'fl1', cls: 'road', x: S.prioritySites[0].x, y: S.prioritySites[0].y, z: S.prioritySites[0].z + 0.3, zoomDist: 9.5,
-    en: '⛔ #1 Blocked: A373a Highway (684 m)', uz: '⛔ #1 Yopiq yo\'l: A373a trassasi (684 m)',
-    subEn: 'Main Toshkent–Jizzax asphalt trunk road crossed by floodwater; use green detour',
-    subUz: 'Toshkent–Jizzax asfalt magistral yo\'lini suv bosgan; yashil yo\'ldan aylanib o\'ting'
-  },
-  {
-    key: 'fl2', cls: 'settle', x: S.prioritySites[1].x, y: S.prioritySites[1].y, z: S.prioritySites[1].z + 0.3, zoomDist: 9.5,
-    en: '🏠 #2 Evacuation Check: Settlement Edge', uz: '🏠 #2 Aholi xavfi: Mahalla cheti',
+    subUz: 'Sardoba suv ombori g\'arbiy dambasi yorilgan nuqta' },
+  { cls: 'c-road', icon: 'remove_road', x: P[0].x, y: P[0].y, z: P[0].z + 0.3, zoomDist: 9.5,
+    en: '#1 Exposed: A373a highway (684 m)', uz: '#1 Ta\'sirdagi yo\'l: A373a trassasi (684 m)',
+    subEn: 'Toshkent–Jizzax asphalt trunk road inside the mapped flood footprint; verify passability on the ground',
+    subUz: 'Toshkent–Jizzax asfalt magistral yo\'li toshqin chegarasida; o\'tish mumkinligini joyida tekshiring' },
+  { cls: 'c-settle', icon: 'home', x: P[1].x, y: P[1].y, z: P[1].z + 0.3, zoomDist: 9.5,
+    en: '#2 Inspection: settlement edge', uz: '#2 Aholi xavfi: mahalla cheti',
     subEn: '4.96 ha built-up homes within 30 m of 49.7 ha flood basin',
-    subUz: '50 ga toshqin suviga 30 metr yaqinlikdagi uylar — birinchi tekshiring'
-  },
-  {
-    key: 'fl3', cls: 'road', x: S.prioritySites[2].x, y: S.prioritySites[2].y, z: S.prioritySites[2].z + 0.3, zoomDist: 10.0,
-    en: '⛔ #3 Blocked: D045 Regional Road (1.1 km)', uz: '⛔ #3 Yopiq yo\'l: D045 yo\'li (1.1 km)',
+    subUz: '49.7 ga toshqin suviga 30 metr yaqinlikdagi 4.96 ga uylar — birinchi tekshiring' },
+  { cls: 'c-road', icon: 'remove_road', x: P[2].x, y: P[2].y, z: P[2].z + 0.3, zoomDist: 10.0,
+    en: '#3 Exposed: D045 regional road (1.1 km)', uz: '#3 Ta\'sirdagi yo\'l: D045 yo\'li (1.1 km)',
     subEn: '1,123 m of secondary road inside flood corridor',
-    subUz: 'D045 tumanlararo yo\'lining 1,1 km qismi suv ostida'
-  },
-  {
-    key: 'fl4', cls: 'road', x: S.prioritySites[3].x, y: S.prioritySites[3].y, z: S.prioritySites[3].z + 0.3, zoomDist: 11.0,
-    en: '⛔ #4 Rural Access Cut (4.85 km)', uz: '⛔ #4 Qishloq yo\'li uzilishi (4.85 km)',
-    subEn: '4,854 m inter-village drivable road flooded across northern plain',
-    subUz: 'Qishloqlararo yo\'lning 4,85 km qismi toshqin ostida'
-  },
-  {
-    key: 'fl6', cls: 'crop', x: S.prioritySites[5].x, y: S.prioritySites[5].y, z: S.prioritySites[5].z + 0.3, zoomDist: 13.0,
-    en: '🌾 #6 Flooded Cropland Basin (171 ha)', uz: '🌾 #6 Suv bosgan yirik dala (171 ga)',
-    subEn: 'Contiguous agricultural damage zone in central outflow corridor',
-    subUz: 'Markaziy oqim yo\'lidagi eng katta suv bosgan ekin maydoni'
-  }
+    subUz: 'D045 tumanlararo yo\'lining 1,1 km qismi suv ostida' },
+  { cls: 'c-road', icon: 'remove_road', x: P[3].x, y: P[3].y, z: P[3].z + 0.3, zoomDist: 11.0,
+    en: '#4 Exposed rural road (4.85 km)', uz: '#4 Ta\'sirdagi qishloq yo\'li (4.85 km)',
+    subEn: '4,854 m of inter-village drivable road inside the mapped flood footprint',
+    subUz: 'Qishloqlararo yo\'lning 4,85 km qismi toshqin ostida' },
+  { cls: 'c-crop', icon: 'agriculture', x: P[5].x, y: P[5].y, z: P[5].z + 0.3, zoomDist: 13.0,
+    en: '#6 Flooded cropland basin (171 ha)', uz: '#6 Suv bosgan yirik dala (171 ga)',
+    subEn: 'Largest contiguous potentially exposed cropland block in the central outflow corridor',
+    subUz: 'Markaziy oqim yo\'lidagi eng katta suv bosgan ekin maydoni' }
 ];
+const AOI_PIN = { cls: 'c-aoi', icon: 'crop_free', x: 0, y: SH / 2, z: 0.9, zoomDist: 30,
+  en: 'AOI boundary · 87,612.54 ha', uz: 'AOI chegarasi · 87,612.54 ga', aoi: true };
 
 const labelsLayer = document.getElementById('labels-layer');
 const hsList = document.getElementById('hs-list');
 const pinEls = [];
-
 function buildCalloutUI() {
-  labelsLayer.innerHTML = '';
-  hsList.innerHTML = '';
-  pinEls.length = 0;
+  labelsLayer.innerHTML = ''; hsList.innerHTML = ''; pinEls.length = 0;
   const uz = lang === 'uz';
-  CALLOUTS.forEach(c => {
+  [...CALLOUTS, AOI_PIN].forEach(c => {
     const pin = document.createElement('div');
-    pin.className = 'pin3d ' + c.cls;
-    pin.textContent = uz ? c.uz : c.en;
+    pin.className = 'pin3d';
+    pin.innerHTML = `<span class="pi ${c.cls}"><span class="ms">${c.icon}</span></span><span>${uz ? c.uz : c.en}</span>`;
     pin.onclick = () => flyToTarget(c.x, c.y, c.z, c.zoomDist);
     labelsLayer.appendChild(pin);
     pinEls.push({ el: pin, data: c });
-
+    if (c.aoi) return;
     const btn = document.createElement('button');
     btn.className = 'hs-btn';
     btn.onclick = () => flyToTarget(c.x, c.y, c.z, c.zoomDist);
-    btn.innerHTML = `<div class="hs-top"><span>${uz ? c.uz : c.en}</span><span>→</span></div><div class="hs-sub">${uz ? c.subUz : c.subEn}</div>`;
+    btn.innerHTML = `<span class="hs-ic ${c.cls}"><span class="ms">${c.icon}</span></span>
+      <span class="hs-txt"><div class="hs-top">${uz ? c.uz : c.en}</div><div class="hs-sub">${uz ? c.subUz : c.subEn}</div></span>
+      <span class="ms">chevron_right</span>`;
     hsList.appendChild(btn);
   });
 }
-buildCalloutUI();
-
-function updatePinsVisibility() {
-  labelsLayer.style.display = document.getElementById('chk-pins').checked ? 'block' : 'none';
-}
-
-window.addEventListener('message', e => {
-  if (e.data && e.data.lang) {
-    lang = e.data.lang;
-    const uz = lang === 'uz';
-    document.getElementById('ui-title').textContent = uz ? 'Qutqaruvchilar uchun 3D Simulyatsiya' : 'Rescue Operations 3D View';
-    document.getElementById('ui-sub').textContent = uz
-      ? 'To\'g\'on yorilishi, suv toshqin oqimi, 5-maydagi yopiq yo\'llar va hozirgi tiklangan holat.'
-      : 'Real-time dam-breach flood surge, 5 May satellite impact state, and present-day terrain view.';
-    document.getElementById('lbl-safe-rd').textContent = uz ? 'Ochiq xavfsiz yo\'llar' : 'Open Safe Roads';
-    document.getElementById('lbl-exp-rd').textContent = uz ? 'Suv bosgan yopiq yo\'llar' : 'Flooded / Blocked Roads';
-    document.getElementById('lbl-bldg').textContent = uz ? 'Uylar va xavf ostidagi mahallalar' : 'Settlements & At-Risk Homes';
-    document.getElementById('lbl-crop').textContent = uz ? 'Suv bosgan dalalar rangi' : 'Exposed Cropland Tint';
-    document.getElementById('lbl-tree').textContent = uz ? 'Daraxtlar va ihotazorlar' : 'Trees & Shelterbelts';
-    document.getElementById('lbl-pins').textContent = uz ? '3D yozuvli belgilar' : '3D Rescue Labels';
-    document.getElementById('ui-hs-hdr').textContent = uz ? 'Muhim nuqtalarga tez o\'tish' : 'Quick Fly-To Rescue Zones';
-    document.getElementById('ui-mouse').innerHTML = uz
-      ? '<b>Chap tugma:</b> Aylantirish • <b>O\'ng tugma:</b> Surish (Move) • <b>G\'ildirak:</b> Yaqinlashtirish'
-      : '<b>Left Drag:</b> Rotate • <b>Right Drag:</b> Move (Pan) • <b>Wheel:</b> Zoom';
-    document.getElementById('btn-ov').textContent = uz ? 'Umumiy' : 'Overview';
-    document.getElementById('btn-br').textContent = uz ? 'To\'g\'on' : 'Dam Breach';
-    document.getElementById('btn-td').textContent = uz ? 'Tepadan' : 'Top Map';
-    document.getElementById('mp-pre').textContent = uz ? '1. Toshqindan oldin' : '1. Pre-Breach (23 Apr)';
-    document.getElementById('mp-sim').textContent = uz ? '2. ▶ Toshqin oqimi' : '2. ▶ Live Flood Surge';
-    document.getElementById('mp-may5').textContent = uz ? '3. 5-may Zarar holati' : '3. 5 May Impact (Radar)';
-    document.getElementById('mp-now').textContent = uz ? '4. Hozirgi holati' : '4. Present State (Today)';
-    buildCalloutUI();
-    syncTimelineText();
-  }
-});
 
 // ============================================================================
-// Matrix & Camera Controls (Left = Orbit, Right = Screen-Aligned Ground Move)
+// Matrices & camera
 // ============================================================================
 function mat4Perspective(fovRad, aspect, near, far) {
   const f = 1.0 / Math.tan(fovRad / 2), nf = 1 / (near - far);
-  return new Float32Array([
-    f / aspect, 0, 0, 0,
-    0, f, 0, 0,
-    0, 0, (far + near) * nf, -1,
-    0, 0, (2 * far * near) * nf, 0
-  ]);
+  return new Float32Array([f / aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
 }
 function mat4LookAt(eye, target, up) {
-  let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+  let zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
   let zl = Math.hypot(zx, zy, zz); zx /= zl; zy /= zl; zz /= zl;
-  let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+  let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
   let xl = Math.hypot(xx, xy, xz); xx /= xl; xy /= xl; xz /= xl;
-  let yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
-  return new Float32Array([
-    xx, yx, zx, 0,
-    xy, yy, zy, 0,
-    xz, yz, zz, 0,
-    -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
-    -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
-    -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
-    1
-  ]);
+  const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
 }
 function mat4Mul(a, b) {
   const o = new Float32Array(16);
-  for (let c = 0; c < 4; c++) {
-    for (let r = 0; r < 4; r++) {
-      o[c * 4 + r] = a[0 * 4 + r] * b[c * 4 + 0] + a[1 * 4 + r] * b[c * 4 + 1] + a[2 * 4 + r] * b[c * 4 + 2] + a[3 * 4 + r] * b[c * 4 + 3];
-    }
-  }
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+    o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
   return o;
+}
+function mat4Invert(m) {
+  const a00=m[0],a01=m[1],a02=m[2],a03=m[3],a10=m[4],a11=m[5],a12=m[6],a13=m[7],
+        a20=m[8],a21=m[9],a22=m[10],a23=m[11],a30=m[12],a31=m[13],a32=m[14],a33=m[15];
+  const b00=a00*a11-a01*a10,b01=a00*a12-a02*a10,b02=a00*a13-a03*a10,b03=a01*a12-a02*a11,
+        b04=a01*a13-a03*a11,b05=a02*a13-a03*a12,b06=a20*a31-a21*a30,b07=a20*a32-a22*a30,
+        b08=a20*a33-a23*a30,b09=a21*a32-a22*a31,b10=a21*a33-a23*a31,b11=a22*a33-a23*a32;
+  let det = b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;
+  if (!det) return new Float32Array(16);
+  det = 1/det;
+  return new Float32Array([
+    (a11*b11-a12*b10+a13*b09)*det,(a02*b10-a01*b11-a03*b09)*det,(a31*b05-a32*b04+a33*b03)*det,(a22*b04-a21*b05-a23*b03)*det,
+    (a12*b08-a10*b11-a13*b07)*det,(a00*b11-a02*b08+a03*b07)*det,(a32*b02-a30*b05-a33*b01)*det,(a20*b05-a22*b02+a23*b01)*det,
+    (a10*b10-a11*b08+a13*b06)*det,(a01*b08-a00*b10-a03*b06)*det,(a30*b04-a31*b02+a33*b00)*det,(a21*b02-a20*b04-a23*b00)*det,
+    (a11*b07-a10*b09-a12*b06)*det,(a00*b09-a01*b07+a02*b06)*det,(a31*b01-a30*b03-a32*b00)*det,(a20*b03-a21*b01+a22*b00)*det]);
 }
 
 const cam = { yaw: -0.20, pitch: 0.64, dist: 38.0, tx: 0.6, ty: -1.8, tz: 0.35 };
 const camGoal = { ...cam };
-
 function flyToTarget(x, y, z, dist = 10.5) {
-  camGoal.tx = x; camGoal.ty = y; camGoal.tz = z;
-  camGoal.dist = dist;
+  camGoal.tx = x; camGoal.ty = y; camGoal.tz = z; camGoal.dist = dist;
   camGoal.pitch = Math.max(0.48, Math.min(0.82, camGoal.pitch));
 }
-function flyOverview() {
-  camGoal.yaw = -0.20; camGoal.pitch = 0.64; camGoal.dist = 38.0; camGoal.tx = 0.6; camGoal.ty = -1.8; camGoal.tz = 0.35;
-}
-function flyBreach() {
-  flyToTarget(S.breachPoint.x, S.breachPoint.y + 2.2, S.breachPoint.z, 13.0);
-  camGoal.yaw = 0.08; camGoal.pitch = 0.52;
-}
-function flyTopDown() {
-  camGoal.yaw = 0.0; camGoal.pitch = 1.50; camGoal.dist = 36.0; camGoal.tx = 0.0; camGoal.ty = 0.0;
+function flyOverview() { Object.assign(camGoal, { yaw: -0.20, pitch: 0.64, dist: 38.0, tx: 0.6, ty: -1.8, tz: 0.35 }); }
+function flyBreach() { flyToTarget(S.breachPoint.x, S.breachPoint.y + 2.2, S.breachPoint.z, 13.0); camGoal.yaw = 0.08; camGoal.pitch = 0.52; }
+function flyTopDown() { Object.assign(camGoal, { yaw: 0.0, pitch: 1.50, dist: 36.0, tx: 0.0, ty: 0.0 }); }
+function northUp() {
+  const twoPi = Math.PI * 2;
+  camGoal.yaw = Math.round(camGoal.yaw / twoPi) * twoPi;
 }
 
-let dragBtn = -1, lx = 0, ly = 0;
+// Pointer controls: left = orbit, right/middle/shift = pan, wheel/pinch = zoom
+const pointers = new Map();
+let dragMode = -1, lx = 0, ly = 0, pinchD = 0;
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('mousedown', e => {
-  e.preventDefault();
-  dragBtn = (e.button === 2 || e.button === 1 || e.shiftKey) ? 2 : 0;
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinchD = Math.hypot(a.x - b.x, a.y - b.y);
+    dragMode = 2;
+  } else {
+    dragMode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 2 : 0;
+  }
   lx = e.clientX; ly = e.clientY;
 });
-window.addEventListener('mouseup', () => { dragBtn = -1; });
-window.addEventListener('mousemove', e => {
-  if (dragBtn === -1) return;
+function endPointer(e) { pointers.delete(e.pointerId); if (pointers.size === 0) dragMode = -1; }
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId) || dragMode === -1) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinchD > 0) camGoal.dist = Math.max(4.5, Math.min(80, camGoal.dist * pinchD / d));
+    pinchD = d;
+    return;
+  }
   const dx = e.clientX - lx, dy = e.clientY - ly;
   lx = e.clientX; ly = e.clientY;
-  if (dragBtn === 2) {
+  if (dragMode === 2) {
     const panScale = camGoal.dist * 0.00145;
     const rightX = Math.cos(cam.yaw), rightY = Math.sin(cam.yaw);
     const fwdX = -Math.sin(cam.yaw), fwdY = Math.cos(cam.yaw);
-    const shiftRight = -dx * panScale;
-    const shiftFwd = dy * panScale / Math.max(0.35, Math.sin(cam.pitch));
-    camGoal.tx = Math.max(-24, Math.min(24, camGoal.tx + rightX * shiftRight + fwdX * shiftFwd));
-    camGoal.ty = Math.max(-24, Math.min(24, camGoal.ty + rightY * shiftRight + fwdY * shiftFwd));
+    const sR = -dx * panScale, sF = dy * panScale / Math.max(0.35, Math.sin(cam.pitch));
+    camGoal.tx = Math.max(-30, Math.min(30, camGoal.tx + rightX * sR + fwdX * sF));
+    camGoal.ty = Math.max(-30, Math.min(30, camGoal.ty + rightY * sR + fwdY * sF));
     cam.tx = camGoal.tx; cam.ty = camGoal.ty;
   } else {
     camGoal.yaw -= dx * 0.006;
-    camGoal.pitch = Math.max(0.18, Math.min(1.53, camGoal.pitch + dy * 0.006));
+    camGoal.pitch = Math.max(0.12, Math.min(1.53, camGoal.pitch + dy * 0.006));
     cam.yaw = camGoal.yaw; cam.pitch = camGoal.pitch;
   }
 });
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  camGoal.dist = Math.max(5.5, Math.min(72.0, camGoal.dist * (e.deltaY > 0 ? 1.12 : 0.89)));
+  camGoal.dist = Math.max(4.5, Math.min(80.0, camGoal.dist * (e.deltaY > 0 ? 1.12 : 0.89)));
 }, { passive: false });
 
 // ============================================================================
-// SHADERS: 360° CIRCULAR MIST HORIZON + REALISTIC DAM-BREACH FLOOD SURGE
+// Shaders
 // ============================================================================
 function compileProgram(vs, fs) {
   const mk = (t, s) => {
@@ -426,27 +619,18 @@ function compileProgram(vs, fs) {
   gl.attachShader(p, mk(gl.VERTEX_SHADER, vs));
   gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
   gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
   return p;
 }
 
-const progSky = compileProgram(`
-  attribute vec2 aQuad;
-  varying vec2 vScreen;
-  void main() {
-    vScreen = aQuad;
-    gl_Position = vec4(aQuad, 0.999, 1.0);
-  }
-`, `
+const GLSL_COMMON = `
   #ifdef GL_FRAGMENT_PRECISION_HIGH
   precision highp float;
   #else
   precision mediump float;
   #endif
-  varying vec2 vScreen;
-  uniform float uTime;
-  uniform float uPitch;
-  uniform float uYaw;
-
+  const vec3 FOG = vec3(0.80, 0.87, 0.94);
+  const vec3 SUN = vec3(-0.4767, -0.5164, 0.7116);
   float hash(vec2 p) {
     p = fract(p * vec2(0.1031, 0.1030));
     p += dot(p, p.yx + 33.33);
@@ -458,151 +642,224 @@ const progSky = compileProgram(`
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
                mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
   }
+  // Round horizon: fog grows with distance from the scene centre (circle) and from the camera (aerial haze)
+  float fogAmt(vec3 p, vec3 eye) {
+    float dc = length(eye - p);
+    float r = length(p.xy);
+    return clamp(max(0.55 * smoothstep(38.0, 175.0, dc), smoothstep(50.0, 128.0, r)), 0.0, 1.0);
+  }
+`;
 
+// --- Sky: real view-ray gradient so the horizon always meets the fogged terrain ---
+const progSky = compileProgram(`
+  attribute vec2 aQuad;
+  varying vec2 vScreen;
+  void main() { vScreen = aQuad; gl_Position = vec4(aQuad, 0.999, 1.0); }
+`, GLSL_COMMON + `
+  varying vec2 vScreen;
+  uniform mat4 uInvVP;
+  uniform vec3 uEye;
+  uniform float uTime;
   void main() {
-    float h = clamp(vScreen.y * 0.5 + 0.5 + (uPitch - 0.62) * 0.35, 0.0, 1.0);
-    vec3 horizon = vec3(0.84, 0.90, 0.96);
-    vec3 zenith  = vec3(0.50, 0.71, 0.92);
-    vec3 sky = mix(horizon, zenith, pow(h, 0.78));
-
-    if (h > 0.32) {
-      vec2 cuv = vec2(vScreen.x * 2.1 + uYaw * 0.8 + uTime * 0.014, h * 3.4);
-      float cl = noise(cuv * 2.4) * 0.6 + noise(cuv * 5.2) * 0.4;
-      float cloudAmt = smoothstep(0.56, 0.82, cl) * smoothstep(0.32, 0.75, h) * 0.34;
-      sky = mix(sky, vec3(0.98, 0.99, 1.0), cloudAmt);
+    vec4 farP = uInvVP * vec4(vScreen, 1.0, 1.0);
+    vec3 dir = normalize(farP.xyz / farP.w - uEye);
+    float e = dir.z;
+    vec3 zenith = vec3(0.33, 0.58, 0.88);
+    vec3 sky = mix(FOG, zenith, pow(smoothstep(-0.01, 0.62, e), 0.75));
+    if (e > 0.005) {
+      vec2 cuv = dir.xy / (e + 0.06) * 0.9 + vec2(uTime * 0.012, uTime * 0.007);
+      float cl = noise(cuv * 1.6) * 0.55 + noise(cuv * 3.7) * 0.30 + noise(cuv * 8.1) * 0.15;
+      float amt = smoothstep(0.52, 0.80, cl) * smoothstep(0.01, 0.22, e) * 0.70;
+      sky = mix(sky, vec3(0.98, 0.99, 1.0), amt);
     }
-
-    vec2 sunPos = vec2(-0.52 - sin(uYaw) * 0.35, 0.66);
-    float dSun = length(vScreen - sunPos);
-    sky += vec3(1.0, 0.93, 0.76) * exp(-dSun * 5.2) * 0.32;
+    float sd = max(0.0, dot(dir, SUN));
+    sky += vec3(1.0, 0.92, 0.75) * (pow(sd, 900.0) * 1.4 + pow(sd, 14.0) * 0.20);
     gl_FragColor = vec4(sky, 1.0);
   }
 `);
 
-// Terrain Shader with 100% ROUND CIRCULAR HORIZON FADE (NO SQUARE AT ALL!)
+// --- Terrain: official data inside the AOI, procedural context landscape outside ---
 const progTerrain = compileProgram(`
   attribute vec3 aPos;
   attribute vec3 aNorm;
   attribute vec2 aUV;
+  attribute float aMtn;
   uniform mat4 uMVP;
-  varying vec3 vPos;
-  varying vec3 vNorm;
-  varying vec2 vUV;
+  varying vec3 vPos; varying vec3 vNorm; varying vec2 vUV; varying float vMtn;
   void main() {
-    vPos = aPos;
-    vNorm = aNorm;
-    vUV = aUV;
+    vPos = aPos; vNorm = aNorm; vUV = aUV; vMtn = aMtn;
     gl_Position = uMVP * vec4(aPos, 1.0);
   }
-`, `
-  #ifdef GL_FRAGMENT_PRECISION_HIGH
-  precision highp float;
-  #else
-  precision mediump float;
-  #endif
-  varying vec3 vPos;
-  varying vec3 vNorm;
-  varying vec2 vUV;
-  uniform sampler2D uAlbedo;
-  uniform sampler2D uPerm;
-  uniform sampler2D uFloodMask;
-  uniform sampler2D uSurge;
-  uniform sampler2D uArrival;
-  uniform sampler2D uCrop;
+`, GLSL_COMMON + `
+  varying vec3 vPos; varying vec3 vNorm; varying vec2 vUV; varying float vMtn;
+  uniform sampler2D uAlbedo, uPerm, uFloodMask, uSurge, uArrival, uCrop;
   uniform vec3 uEye;
-  uniform float uWave;
-  uniform float uSurgeAmt;
-  uniform float uRecede;
-  uniform float uImpact;
-  uniform float uTime;
-  uniform float uShowCrop;
+  uniform vec2 uWH;
+  uniform float uWave, uSurgeAmt, uRecede, uImpact, uTime, uShowCrop, uShowAoi;
 
-  float hash(vec2 p) {
-    p = fract(p * vec2(0.1031, 0.1030));
-    p += dot(p, p.yx + 33.33);
-    return fract((p.x + p.y) * p.x);
+  vec2 mirrorUV(vec2 uv) { vec2 m = mod(uv, 2.0); return clamp(1.0 - abs(m - 1.0), 0.0005, 0.9995); }
+
+  // Palette sampled from the Sentinel-2/WorldCover albedo of the AOI
+  vec3 pal(float h) {
+    if (h < 0.34) return vec3(0.45, 0.60, 0.34);
+    if (h < 0.50) return vec3(0.53, 0.66, 0.41);
+    if (h < 0.62) return vec3(0.46, 0.65, 0.36);
+    if (h < 0.70) return vec3(0.38, 0.55, 0.30);
+    if (h < 0.80) return vec3(0.60, 0.65, 0.46);
+    if (h < 0.92) return vec3(0.71, 0.69, 0.55);
+    return vec3(0.63, 0.60, 0.47);
   }
-  float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-  }
-  vec2 mirrorUV(vec2 uv) {
-    vec2 m = mod(uv, 2.0);
-    return clamp(1.0 - abs(m - 1.0), 0.001, 0.999);
+
+  vec3 contextLand(vec2 p, float dEye) {
+    float detail = 1.0 - smoothstep(16.0, 62.0, dEye);
+    const float A = 0.36;
+    vec2 q = vec2(cos(A) * p.x - sin(A) * p.y, sin(A) * p.x + cos(A) * p.y);
+    vec2 bs = vec2(2.1, 1.4);
+    vec2 bId = floor(q / bs);
+    vec2 bf = (q / bs - bId) * bs;
+    float alt = step(0.80, hash(bId + 3.1));
+    float sw = mix(0.10, 0.24, hash(bId + 7.3));
+    float coord = mix(bf.x, bf.y, alt);
+    float sId = floor(coord / sw);
+    float sf = coord - sId * sw;
+    float hc = hash(bId * 17.13 + vec2(sId, alt * 5.0));
+
+    vec3 col = pal(hc);
+    vec2 along = mix(q, q.yx, alt);
+    float tex = noise(vec2(along.x * 85.0, along.y * 5.0) + hc * 40.0) * 0.5 + noise(q * 7.0 + hc * 13.0) * 0.5;
+    col *= 0.90 + 0.18 * mix(0.5, tex, detail);
+    vec3 farCol = mix(vec3(0.52, 0.63, 0.41), pal(hash(bId)), 0.45);
+    col = mix(farCol, col, 0.25 + 0.75 * detail);
+
+    float edge = min(sf, sw - sf);
+    col = mix(col, vec3(0.70, 0.68, 0.55), (1.0 - smoothstep(0.004, 0.012, edge)) * 0.55 * detail);
+
+    float be = min(min(bf.x, bs.x - bf.x), min(bf.y, bs.y - bf.y));
+    const float RW = 0.022;
+    float belt = step(0.45, hash(bId + 11.0)) * (1.0 - smoothstep(RW + 0.012, RW + 0.032, be)) * step(RW, be);
+    col = mix(col, vec3(0.24, 0.40, 0.21), belt * 0.85 * mix(0.35, 1.0, detail));
+    col = mix(col, vec3(0.74, 0.70, 0.58), (1.0 - smoothstep(RW * 0.6, RW, be)) * mix(0.30, 1.0, detail));
+
+    float cy = abs(fract(q.y / 6.3 + 0.37) - 0.5) * 6.3;
+    float canal = 1.0 - smoothstep(0.014, 0.026, cy);
+    float canalBelt = (1.0 - smoothstep(0.026, 0.060, cy)) * (1.0 - canal);
+    col = mix(col, vec3(0.26, 0.42, 0.23), canalBelt * 0.65 * mix(0.4, 1.0, detail));
+    col = mix(col, vec3(0.20, 0.40, 0.42), canal * mix(0.45, 0.9, detail));
+    float rx = abs(fract(q.x / 5.6 + 0.21) - 0.5) * 5.6;
+    col = mix(col, vec3(0.62, 0.61, 0.57), (1.0 - smoothstep(0.018, 0.032, rx)) * mix(0.45, 1.0, detail));
+
+    float vn = noise(p * 0.30 + 13.0) * 0.65 + noise(p * 0.95 + 4.0) * 0.35;
+    float vil = smoothstep(0.69, 0.74, vn);
+    vec2 hq = q * 24.0; vec2 hi = floor(hq); vec2 hf = hq - hi;
+    float house = step(0.45, hash(hi)) * step(0.2, hf.x) * step(hf.x, 0.8) * step(0.2, hf.y) * step(hf.y, 0.8);
+    vec3 vcol = mix(vec3(0.64, 0.62, 0.58), vec3(0.82, 0.76, 0.69), house * detail);
+    vcol = mix(vcol, vec3(0.30, 0.45, 0.24), step(0.82, hash(hi + 2.0)) * detail * 0.7);
+    col = mix(col, vcol, vil);
+
+    float r = length(p);
+    float st = smoothstep(34.0, 78.0, r + (noise(p * 0.05) - 0.5) * 30.0);
+    vec3 steppe = mix(vec3(0.73, 0.67, 0.52), vec3(0.63, 0.59, 0.46), noise(p * 0.4)) * (0.94 + 0.10 * noise(p * 3.0));
+    return mix(col, steppe, st);
   }
 
   void main() {
-    vec3 fogColor = vec3(0.84, 0.90, 0.96);
-
-    // PURE CIRCULAR RADIAL MIST FADE from center (0.5, 0.5) -> zero square corners!
-    float radial = length((vUV - vec2(0.5, 0.5)) * vec2(1.0, 1.04));
-    float circleFog = smoothstep(0.62, 1.24, radial);
-    if (circleFog >= 0.996) {
-      gl_FragColor = vec4(fogColor, 1.0);
-      return;
-    }
-
-    vec2 muv = mirrorUV(vUV);
-    vec2 tuv = vec2(muv.x, 1.0 - muv.y);
-
-    vec3 sunDir = normalize(vec3(-0.48, -0.52, 0.71));
-    float diff = max(0.40, dot(normalize(vNorm), sunDir));
-
+    vec2 uv = vUV;
+    float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+    vec2 o = max(vec2(0.0), max(-uv, uv - 1.0)) * uWH;
+    float dOut = length(o);
+    vec2 tuv = vec2(clamp(uv.x, 0.0005, 0.9995), 1.0 - clamp(uv.y, 0.0005, 0.9995));
+    float dEye = length(uEye - vPos);
+    vec3 n = normalize(vNorm);
+    // hemisphere ambient (sky above, warm ground bounce) + warm direct sun
+    float ndl = max(dot(n, SUN), 0.0);
+    vec3 lit = mix(vec3(0.26, 0.25, 0.22), vec3(0.31, 0.35, 0.40), n.z * 0.5 + 0.5) + vec3(1.0, 0.95, 0.86) * 0.58 * ndl;
     vec2 cloudUV = vPos.xy * 0.10 + vec2(uTime * 0.018, uTime * 0.012);
     float cShadow = 1.0 - 0.14 * smoothstep(0.52, 0.78, noise(cloudUV) * 0.65 + noise(cloudUV * 2.2) * 0.35);
 
-    vec3 col = texture2D(uAlbedo, tuv).rgb * diff * cShadow;
+    vec3 base;
+    float extWater = 0.0;
+    if (inside > 0.5) {
+      base = texture2D(uAlbedo, tuv).rgb;
+    } else {
+      vec2 mu = mirrorUV(uv);
+      vec3 mir = texture2D(uAlbedo, vec2(mu.x, 1.0 - mu.y)).rgb;
+      vec3 ctx = contextLand(vPos.xy, dEye);
+      float w = smoothstep(0.0, 1.2, dOut + (noise(vPos.xy * 1.3) - 0.5) * 0.7);
+      base = mix(mir, ctx, w);
 
-    // Gentle atmospheric softening in outer ring
-    if (radial > 0.56) {
-      float lum = dot(col, vec3(0.3, 0.59, 0.11));
-      col = mix(col, vec3(lum) * 1.05, smoothstep(0.56, 1.05, radial) * 0.42);
+      // Sardoba Reservoir continues south of the AOI cut-line (straight dam embankments)
+      if (uv.y < 0.0) {
+        float pe = smoothstep(0.40, 0.62, texture2D(uPerm, vec2(clamp(uv.x, 0.002, 0.998), 0.997)).r);
+        float dy = -uv.y * uWH.y;
+        const float L = 4.3;
+        extWater = pe * (1.0 - smoothstep(L - 0.03, L, dy));
+        float dam = pe * smoothstep(L - 0.03, L, dy) * (1.0 - smoothstep(L + 0.10, L + 0.17, dy));
+        base = mix(base, vec3(0.76, 0.72, 0.62), dam);
+      }
+
+      // Distant mountain ranges (illustrative horizon only)
+      float m = smoothstep(0.05, 0.7, vMtn);
+      vec3 rock = mix(vec3(0.58, 0.52, 0.44), vec3(0.45, 0.42, 0.38), noise(vPos.xy * 0.6));
+      base = mix(base, rock, m);
+      base = mix(base, vec3(0.95, 0.96, 0.98), smoothstep(2.5, 3.1, vMtn + noise(vPos.xy * 0.9) * 0.5) * step(0.5, n.z));
+
+      float lum = dot(base, vec3(0.3, 0.59, 0.11));
+      base = mix(base, vec3(lum), 0.06 * smoothstep(0.0, 2.0, dOut));
     }
 
-    // Inside AOI: wet soil darkening & post-flood moist silt trace
-    bool insideAOI = (vUV.x >= 0.0 && vUV.x <= 1.0 && vUV.y >= 0.0 && vUV.y <= 1.0);
-    if (insideAOI) {
+    vec3 col = base * lit * mix(1.0, cShadow, ndl * 1.2);
+    // subtle contrast/saturation grade for a photographic look
+    float lumC = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(lumC), col, 1.08);
+
+    if (extWater > 0.0) {
+      vec3 vd = normalize(uEye - vPos);
+      float fres = pow(1.0 - clamp(vd.z, 0.0, 1.0), 2.6);
+      vec3 wc = vec3(0.05, 0.27, 0.36) + vec3(0.015) * noise(vPos.xy * 4.0 + uTime * 0.3);
+      wc = mix(wc, mix(FOG, vec3(0.36, 0.58, 0.86), 0.4), clamp(0.06 + fres * 0.55, 0.0, 0.6));
+      col = mix(col, wc, extWater * 0.95);
+    }
+
+    if (inside > 0.5) {
       float perm  = texture2D(uPerm, tuv).r;
       float fCov  = texture2D(uFloodMask, tuv).r;
       float surge = texture2D(uSurge, tuv).r;
       float arr   = texture2D(uArrival, tuv).r;
       float crop  = texture2D(uCrop, tuv).r;
-
       float waveOn = smoothstep(arr - 0.045, arr + 0.008, uWave) * step(arr, 0.97) * (1.0 - uRecede);
       float wet = max(smoothstep(0.2, 0.6, perm), max(fCov, surge * uSurgeAmt) * waveOn);
       col *= (1.0 - 0.28 * wet);
-
       if (uShowCrop > 0.5 && crop > 0.5 && fCov > 0.35 && uImpact > 0.01 && uRecede < 0.8) {
         col = mix(col, vec3(0.94, 0.46, 0.08) * cShadow, uImpact * (1.0 - uRecede) * 0.70);
       }
     }
 
-    float camDistFog = smoothstep(58.0, 102.0, length(uEye - vPos));
-    float finalFog = clamp(max(circleFog, camDistFog), 0.0, 1.0);
-    gl_FragColor = vec4(mix(col, fogColor, finalFog), 1.0);
+    // AOI boundary: dashed white line + soft inner glow
+    float dIn = min(min(uv.x, 1.0 - uv.x) * uWH.x, min(uv.y, 1.0 - uv.y) * uWH.y);
+    float dB = inside > 0.5 ? dIn : dOut;
+    float lw = 0.02 + dEye * 0.0011;
+    float dash = step(0.42, fract((vPos.x + vPos.y) * 0.85));
+    float line = (1.0 - smoothstep(lw * 0.5, lw, dB)) * uShowAoi;
+    float glow = (1.0 - smoothstep(0.0, lw * 7.0, dB)) * uShowAoi * inside * 0.22;
+    col = mix(col, vec3(0.62, 0.86, 1.0), glow);
+    col = mix(col, vec3(1.0), line * mix(0.30, 1.0, dash));
+
+    gl_FragColor = vec4(mix(col, FOG, fogAmt(vPos, uEye)), 1.0);
   }
 `);
 
-// Realistic Dam-Breach Flood Water Shader (3D Rising Surge Crest + Silty Plume -> Calm Reflective River Blue)
+// --- Flood water (unchanged physics, round-horizon fog) ---
 const progWater = compileProgram(`
   attribute vec3 aPos;
   attribute vec2 aUV;
   uniform mat4 uMVP;
   uniform sampler2D uArrival;
-  uniform float uWave;
-  uniform float uSurgeAmt;
-  uniform float uRecede;
-  uniform float uTime;
-  varying vec3 vPos;
-  varying vec2 vUV;
-  varying float vCrest;
+  uniform float uWave, uSurgeAmt, uRecede, uTime;
+  varying vec3 vPos; varying vec2 vUV; varying float vCrest;
   void main() {
     vec2 tuv = vec2(aUV.x, 1.0 - aUV.y);
     float arr = texture2D(uArrival, tuv).r;
     float frontDist = uWave - arr;
-    // Physical 3D surge crest: water surface swells upward right behind the rushing dam-break wave!
     float crest = 0.0;
     if (frontDist > -0.02 && frontDist < 0.14 && arr < 0.96) {
       crest = sin(clamp((frontDist + 0.02) / 0.16, 0.0, 1.0) * 3.14159) * 0.085 * uSurgeAmt;
@@ -610,45 +867,14 @@ const progWater = compileProgram(`
     vCrest = crest;
     vec3 p = aPos;
     p.z += crest - uRecede * 0.04;
-    vPos = p;
-    vUV = aUV;
+    vPos = p; vUV = aUV;
     gl_Position = uMVP * vec4(p, 1.0);
   }
-`, `
-  #ifdef GL_FRAGMENT_PRECISION_HIGH
-  precision highp float;
-  #else
-  precision mediump float;
-  #endif
-  varying vec3 vPos;
-  varying vec2 vUV;
-  varying float vCrest;
-  uniform sampler2D uPerm;
-  uniform sampler2D uFloodMask;
-  uniform sampler2D uSurge;
-  uniform sampler2D uArrival;
-  uniform sampler2D uDepth;
-  uniform sampler2D uCrop;
+`, GLSL_COMMON + `
+  varying vec3 vPos; varying vec2 vUV; varying float vCrest;
+  uniform sampler2D uPerm, uFloodMask, uSurge, uArrival, uDepth, uCrop;
   uniform vec3 uEye;
-  uniform float uWave;
-  uniform float uSurgeAmt;
-  uniform float uRecede;
-  uniform float uImpact;
-  uniform float uTime;
-  uniform float uShowCrop;
-
-  float hash(vec2 p) {
-    p = fract(p * vec2(0.1031, 0.1030));
-    p += dot(p, p.yx + 33.33);
-    return fract((p.x + p.y) * p.x);
-  }
-  float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-  }
-
+  uniform float uWave, uSurgeAmt, uRecede, uImpact, uTime, uShowCrop;
   void main() {
     vec2 tuv = vec2(vUV.x, 1.0 - vUV.y);
     float perm  = texture2D(uPerm, tuv).r;
@@ -658,70 +884,55 @@ const progWater = compileProgram(`
     float dep   = texture2D(uDepth, tuv).r;
     float crop  = texture2D(uCrop, tuv).r;
 
-    // Permanent reservoir & canals (always present, including in Present State!)
     float permA = smoothstep(0.26, 0.66, perm);
-
-    // Connected Dam-Break Surge Sheet (surge * uSurgeAmt bridges the breach directly to all basins,
-    // then drains smoothly into the exact 5 May SAR basins fCov, and recedes to 0 in Present State!)
     float wavePass = smoothstep(arr - 0.055, arr + 0.008, uWave) * step(arr, 0.968);
     float combinedCov = max(fCov, surge * uSurgeAmt * 0.92);
     float floodA = smoothstep(0.24, 0.68, combinedCov) * wavePass * (1.0 - uRecede);
-
     float wAlpha = max(permA, floodA);
     if (wAlpha < 0.015) discard;
 
-    // Smooth liquid water wave normals moving northward along outflow direction (-Y in texture, +Y in world)
     float flowSpeed = 1.6 + 2.4 * uSurgeAmt;
     float n1 = noise(vPos.xy * vec2(5.5, 3.2) - vec2(0.4, 1.0) * uTime * flowSpeed) - 0.5;
     float n2 = noise(vPos.xy * vec2(11.0, 6.5) - vec2(-0.3, 1.4) * uTime * flowSpeed) - 0.5;
-    float rippleAmp = 0.022 + 0.045 * uSurgeAmt;
+    float rippleAmp = 0.010 + 0.050 * uSurgeAmt;
     vec3 wNorm = normalize(vec3((n1 + n2) * rippleAmp, (n1 - n2) * rippleAmp, 1.0));
-
     vec3 viewDir = normalize(uEye - vPos);
-    vec3 sunDir  = normalize(vec3(-0.48, -0.52, 0.71));
-    vec3 halfDir = normalize(sunDir + viewDir);
-
+    vec3 halfDir = normalize(SUN + viewDir);
     float fresnel = pow(1.0 - clamp(dot(wNorm, viewDir), 0.0, 1.0), 2.8);
     float spec = pow(max(0.0, dot(wNorm, halfDir)), 75.0) * 0.62;
 
-    // Realistic dam-break water color physics:
-    // - Reservoir: calm deep turquoise-slate
-    // - Rushing breach surge: silty river brown-teal settling into deep reflective flood blue
-    vec3 permCol    = vec3(0.06, 0.39, 0.52);
-    vec3 siltySurge = vec3(0.30, 0.44, 0.45);
-    vec3 shallowCol = vec3(0.14, 0.47, 0.66);
-    vec3 deepCol    = vec3(0.05, 0.25, 0.50);
-
+    // Realistic colours: clear reservoir water, muddy sediment-laden dam-break surge,
+    // and darker turbid floodwater settling on the fields
+    vec3 permCol    = vec3(0.05, 0.27, 0.36);
+    vec3 muddySurge = vec3(0.47, 0.40, 0.28);
+    vec3 shallowCol = vec3(0.26, 0.33, 0.30);
+    vec3 deepCol    = vec3(0.09, 0.21, 0.26);
     vec3 settledFlood = mix(shallowCol, deepCol, dep);
-    vec3 dynamicFlood = mix(settledFlood, siltySurge, clamp(uSurgeAmt * (0.55 + 0.45 * (1.0 - fCov)), 0.0, 0.78));
+    float surgeMix = clamp(uSurgeAmt * (0.55 + 0.45 * (1.0 - fCov)), 0.0, 0.85);
+    // turbulent sediment streaks stretched along the northward flow
+    float streak = noise(vec2(vPos.x * 7.0, vPos.y * 1.1 - uTime * flowSpeed * 0.9)) * 0.6
+                 + noise(vec2(vPos.x * 19.0, vPos.y * 3.0 - uTime * flowSpeed * 1.6)) * 0.4;
+    muddySurge *= 0.82 + 0.36 * streak;
+    vec3 dynamicFlood = mix(settledFlood, muddySurge, surgeMix);
     vec3 baseWater = (permA > floodA) ? permCol : dynamicFlood;
-
     if (uShowCrop > 0.5 && crop > 0.5 && floodA > permA && uImpact > 0.01) {
       baseWater = mix(baseWater, vec3(0.85, 0.44, 0.12), uImpact * 0.50);
     }
-
-    // Sky reflection + sun sparkle
-    vec3 skyReflect = vec3(0.70, 0.85, 0.97);
-    vec3 wCol = mix(baseWater, skyReflect, clamp(fresnel * 0.58, 0.0, 0.55)) + vec3(1.0, 0.98, 0.92) * spec;
-
-    // Churning white-silty wave crest along the advancing flood front & at dam breach mouth!
+    // reflect the actual sky gradient (horizon haze -> blue zenith)
+    vec3 refl = reflect(-viewDir, wNorm);
+    vec3 skyRefl = mix(FOG, vec3(0.36, 0.58, 0.86), pow(clamp(refl.z, 0.0, 1.0), 0.6));
+    vec3 wCol = mix(baseWater, skyRefl, clamp(0.06 + fresnel * 0.55, 0.0, 0.6)) + vec3(1.0, 0.96, 0.86) * spec;
     float frontBand = wavePass * (1.0 - wavePass) * 3.8 * (1.0 - permA);
     float breachJet = exp(-length(vUV - vec2(0.415, 0.02)) * 18.0) * step(0.01, uWave) * (1.0 - uRecede);
-    float foam = clamp((frontBand + breachJet * 0.9) * (0.65 + 0.35 * (n1 + 0.5)), 0.0, 0.88);
-    wCol = mix(wCol, vec3(0.92, 0.96, 0.98), foam);
-
-    // Circular horizon mist match
-    vec3 fogColor = vec3(0.84, 0.90, 0.96);
-    float radial = length((vUV - vec2(0.5, 0.5)) * vec2(1.0, 1.04));
-    float circleFog = smoothstep(0.62, 1.24, radial);
-    float camFog = smoothstep(58.0, 102.0, length(uEye - vPos));
-    wCol = mix(wCol, fogColor, max(circleFog, camFog));
-
-    gl_FragColor = vec4(wCol, wAlpha * 0.89);
+    float foam = clamp((frontBand * 0.7 + breachJet * 0.9) * (0.55 + 0.45 * (n1 + 0.5)), 0.0, 0.8);
+    wCol = mix(wCol, vec3(0.86, 0.84, 0.78), foam);
+    wCol = mix(wCol, FOG, fogAmt(vPos, uEye));
+    float edgeSoft = smoothstep(0.015, 0.22, wAlpha);
+    gl_FragColor = vec4(wCol, edgeSoft * mix(0.84, 0.95, max(max(permA, dep), surgeMix)));
   }
 `);
 
-// Props Shader (Safe Green Roads, Flooded Red Roads, Houses & Trees with Circular Fog)
+// --- Props: roads, houses, trees ---
 const progProps = compileProgram(`
   attribute vec3 aPos;
   attribute vec3 aNorm;
@@ -729,60 +940,37 @@ const progProps = compileProgram(`
   attribute float aKind;
   attribute float aArr;
   uniform mat4 uMVP;
-  uniform float uWave;
-  uniform float uRecede;
-  uniform float uTime;
-  varying vec3 vCol;
-  varying vec3 vPos;
+  uniform float uWave, uRecede, uTime;
+  varying vec3 vCol; varying vec3 vPos;
   void main() {
     vPos = aPos;
     vec3 sunDir = normalize(vec3(-0.48, -0.52, 0.71));
     float diff = max(0.42, dot(normalize(aNorm), sunDir));
     vec3 c = aCol * diff;
     vec3 p = aPos;
-
     bool activeHazard = (uWave >= aArr) && (uRecede < 0.65);
-
     if (aKind > 0.5 && aKind < 1.5 && activeHazard) {
-      float pulse = 0.84 + 0.16 * sin(uTime * 5.0);
-      c = vec3(0.96, 0.24, 0.12) * pulse;
+      c = vec3(0.96, 0.24, 0.12) * (0.84 + 0.16 * sin(uTime * 5.0));
     }
-    if (aKind > 1.5 && aKind < 2.5) {
-      p.z += 0.025;
-      c = aCol;
-    }
+    if (aKind > 1.5 && aKind < 2.5) { p.z += 0.025; c = aCol; }
     if (aKind > 2.5) {
       p.z += 0.042;
-      if (activeHazard) {
-        float pulse = 0.86 + 0.14 * sin(uTime * 6.5);
-        c = vec3(0.98, 0.12, 0.16) * pulse;
-      } else {
-        c = vec3(0.10, 0.68, 0.30);
-      }
+      c = activeHazard ? vec3(0.98, 0.12, 0.16) * (0.86 + 0.14 * sin(uTime * 6.5)) : vec3(0.10, 0.68, 0.30);
     }
-
     vCol = c;
     gl_Position = uMVP * vec4(p, 1.0);
   }
-`, `
-  #ifdef GL_FRAGMENT_PRECISION_HIGH
-  precision highp float;
-  #else
-  precision mediump float;
-  #endif
-  varying vec3 vCol;
-  varying vec3 vPos;
+`, GLSL_COMMON + `
+  varying vec3 vCol; varying vec3 vPos;
   uniform vec3 uEye;
-  uniform vec2 uSceneWH;
-  void main() {
-    vec3 fogColor = vec3(0.84, 0.90, 0.96);
-    vec2 uv = vPos.xy / uSceneWH + vec2(0.5);
-    float radial = length((uv - vec2(0.5, 0.5)) * vec2(1.0, 1.04));
-    float circleFog = smoothstep(0.62, 1.24, radial);
-    float camFog = smoothstep(58.0, 102.0, length(uEye - vPos));
-    gl_FragColor = vec4(mix(vCol, fogColor, max(circleFog, camFog)), 1.0);
-  }
+  void main() { gl_FragColor = vec4(mix(vCol, FOG, fogAmt(vPos, uEye)), 1.0); }
 `);
+
+// cached uniform / attribute locations (avoids per-frame driver lookups)
+const LOC = new Map();
+function locs(prog) { let m = LOC.get(prog); if (!m) { m = { u: {}, a: {} }; LOC.set(prog, m); } return m; }
+function U_(prog, n) { const m = locs(prog).u; if (!(n in m)) m[n] = gl.getUniformLocation(prog, n); return m[n]; }
+function A_(prog, n) { const m = locs(prog).a; if (!(n in m)) m[n] = gl.getAttribLocation(prog, n); return m[n]; }
 
 const skyQuadVBO = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadVBO);
@@ -790,26 +978,25 @@ gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 
 
 function loadTexture(dataUrl) {
   const tex = gl.createTexture();
+  const params = () => {
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  };
   gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  params();
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([116,154,90,255]));
   const img = new Image();
   img.onload = () => {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    params();
   };
   img.src = dataUrl;
   return tex;
 }
-
 const texAlbedo = loadTexture(S.textures.albedo);
 const texPerm = loadTexture(S.textures.perm);
 const texFloodMask = loadTexture(S.textures.floodMask);
@@ -818,7 +1005,24 @@ const texArrival = loadTexture(S.textures.arrival);
 const texDepth = loadTexture(S.textures.depth);
 const texCrop = loadTexture(S.textures.crop);
 
-// Wide Circular-Faded Terrain Mesh (PAD = 0.86 so circular mist hits 100% well inside mesh!)
+// ============================================================================
+// Terrain mesh: dense over the AOI, progressively coarser out to a ~150 km round horizon
+// ============================================================================
+function vhash(i, j) { const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return h - Math.floor(h); }
+function vnoise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = vhash(i, j), b = vhash(i + 1, j), c = vhash(i, j + 1), d = vhash(i + 1, j + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+function fbm(x, y) { return vnoise(x, y) * 0.5 + vnoise(x * 2.03, y * 2.03) * 0.25 + vnoise(x * 4.1, y * 4.1) * 0.125 + vnoise(x * 8.3, y * 8.3) * 0.0625; }
+function ridged(x, y) {
+  let s = 0, amp = 0.55, f = 1;
+  for (let k = 0; k < 5; k++) { const r = 1 - Math.abs(2 * vnoise(x * f, y * f) - 1); s += r * r * amp; f *= 2.07; amp *= 0.5; }
+  return s;
+}
+const smooth01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 let terrainVBO = null, terrainIBO = null, terrainCount = 0;
 let waterVBO = null, waterIBO = null, waterCount = 0;
 const hImg = new Image();
@@ -827,74 +1031,119 @@ hImg.onload = () => {
   hc.width = hImg.width; hc.height = hImg.height;
   const hctx = hc.getContext('2d');
   hctx.drawImage(hImg, 0, 0);
-  const hData = hctx.getImageData(0, 0, hc.width, hc.height).data;
-  const sampleHMirrored = (u, v) => {
-    const mu = 1.0 - Math.abs((((u % 2) + 2) % 2) - 1.0);
-    const mv = 1.0 - Math.abs((((v % 2) + 2) % 2) - 1.0);
-    const px = Math.min(hc.width - 1, Math.max(0, Math.round(mu * (hc.width - 1))));
-    const py = Math.min(hc.height - 1, Math.max(0, Math.round((1 - mv) * (hc.height - 1))));
-    return (hData[(py * hc.width + px) * 4] / 255.0) * S.heightScale;
+  const HW = hc.width, HH = hc.height;
+  const hData = hctx.getImageData(0, 0, HW, HH).data;
+  const hv = new Float32Array(HW * HH);
+  for (let i = 0; i < HW * HH; i++) hv[i] = hData[i * 4] / 255 * S.heightScale;
+
+  // bilinear sample, u/v in [0,1] (v = 0 is south, image row 0 is north)
+  const sampleH = (u, v) => {
+    const fx = Math.min(1, Math.max(0, u)) * (HW - 1), fy = (1 - Math.min(1, Math.max(0, v))) * (HH - 1);
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(HW - 1, x0 + 1), y1 = Math.min(HH - 1, y0 + 1);
+    const tx = fx - x0, ty = fy - y0;
+    const a = hv[y0 * HW + x0], b = hv[y0 * HW + x1], c = hv[y1 * HW + x0], d = hv[y1 * HW + x1];
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
   };
-  const sampleWaterTable = (u, v) => {
+  // coarse blurred grid used to extend the plain smoothly beyond the AOI
+  const BG = 24, blur = new Float32Array(BG * BG);
+  for (let j = 0; j < BG; j++) for (let i = 0; i < BG; i++) {
     let s = 0, n = 0;
-    for (let dy = -0.04; dy <= 0.0401; dy += 0.02) {
-      for (let dx = -0.04; dx <= 0.0401; dx += 0.02) {
-        s += sampleHMirrored(Math.min(1, Math.max(0, u + dx)), Math.min(1, Math.max(0, v + dy)));
-        n++;
-      }
-    }
-    return (s / n) + 0.018;
+    for (let y = Math.floor(j * HH / BG); y < Math.floor((j + 1) * HH / BG); y += 3)
+      for (let x = Math.floor(i * HW / BG); x < Math.floor((i + 1) * HW / BG); x += 3) { s += hv[y * HW + x]; n++; }
+    blur[j * BG + i] = s / n;
+  }
+  const sampleBlur = (u, v) => {
+    const fx = Math.min(1, Math.max(0, u)) * (BG - 1), fy = (1 - Math.min(1, Math.max(0, v))) * (BG - 1);
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(BG - 1, x0 + 1), y1 = Math.min(BG - 1, y0 + 1);
+    const tx = fx - x0, ty = fy - y0;
+    return (blur[y0*BG+x0] * (1-tx) + blur[y0*BG+x1] * tx) * (1-ty) + (blur[y1*BG+x0] * (1-tx) + blur[y1*BG+x1] * tx) * ty;
   };
 
-  const NX = 280, NY = 290, W = S.sceneWidthKm, H = S.sceneHeightKm;
-  const PAD = 0.86;
-  const verts = [], idx = [];
+  // returns [height, mountainPart]
+  const heightExt = (u, v) => {
+    const inU = u >= 0 && u <= 1, inV = v >= 0 && v <= 1;
+    const hEdge = sampleH(u, v);
+    if (inU && inV) return [hEdge, 0];
+    const ox = Math.max(0, -u, u - 1) * SW, oy = Math.max(0, -v, v - 1) * SH;
+    const d = Math.hypot(ox, oy);
+    const x = (u - 0.5) * SW, y = (v - 0.5) * SH;
+    const t = smooth01(0, 3.5, d);
+    let h = hEdge * (1 - t) + sampleBlur(u, v) * t;
+    h += (fbm(x * 0.07 + 11, y * 0.07 + 5) - 0.5) * 0.55 * smooth01(4, 16, d);
+    // illustrative ranges on the horizon: south (Turkestan/Nuratau side) and north-east (Kurama/Chatkal side)
+    const warp = (vnoise(x * 0.025, y * 0.025) - 0.5) * 34;
+    const mS = smooth01(42, 92, -y + warp);
+    const mNE = smooth01(58, 108, x * 0.62 + y * 0.78 + warp);
+    const mask = Math.max(mS, mNE * 0.85);
+    const mtn = mask > 0 ? mask * ridged(x * 0.045 + 3.7, y * 0.045 + 1.3) * 4.6 : 0;
+    return [h + mtn, mtn];
+  };
 
-  for (let j = 0; j <= NY; j++) {
-    const v = -PAD + (j / NY) * (1 + 2 * PAD);
-    const y = (v - 0.5) * H;
-    for (let i = 0; i <= NX; i++) {
-      const u = -PAD + (i / NX) * (1 + 2 * PAD);
-      const x = (u - 0.5) * W;
-      const z = sampleHMirrored(u, v);
-      const eps = 0.007;
-      const dzx = (sampleHMirrored(u + eps, v) - sampleHMirrored(u - eps, v)) / (2 * eps * W);
-      const dzy = (sampleHMirrored(u, v + eps) - sampleHMirrored(u, v - eps)) / (2 * eps * H);
-      const nl = Math.hypot(-dzx, -dzy, 1);
-      verts.push(x, y, z, -dzx / nl, -dzy / nl, 1 / nl, u, v);
+  // non-uniform axis: linear over the AOI (+margin), quadratic growth outwards
+  const N = 330, A = 0.78, HI = 0.64, R = 5.0;
+  const axis = s => {
+    const as = Math.abs(s), sg = Math.sign(s);
+    return 0.5 + sg * (as <= A ? as / A * HI : HI + Math.pow((as - A) / (1 - A), 2) * R);
+  };
+  const us = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) us[i] = axis(i / N * 2 - 1);
+
+  // heights computed once per vertex; normals from grid neighbours (5x fewer height evaluations)
+  const NV = N + 1;
+  const hz = new Float32Array(NV * NV), hm = new Float32Array(NV * NV);
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+    const r = heightExt(us[i], us[j]); hz[j * NV + i] = r[0]; hm[j * NV + i] = r[1];
+  }
+  const verts = new Float32Array(NV * NV * 9);
+  let k = 0;
+  for (let j = 0; j <= N; j++) {
+    const v = us[j], y = (v - 0.5) * SH;
+    const j0 = Math.max(0, j - 1), j1 = Math.min(N, j + 1);
+    for (let i = 0; i <= N; i++) {
+      const u = us[i], x = (u - 0.5) * SW;
+      const i0 = Math.max(0, i - 1), i1 = Math.min(N, i + 1);
+      const z = hz[j * NV + i], mtn = hm[j * NV + i];
+      const dzx = (hz[j * NV + i1] - hz[j * NV + i0]) / ((us[i1] - us[i0]) * SW);
+      const dzy = (hz[j1 * NV + i] - hz[j0 * NV + i]) / ((us[j1] - us[j0]) * SH);
+      const nl = Math.hypot(dzx, dzy, 1);
+      verts[k++] = x; verts[k++] = y; verts[k++] = z;
+      verts[k++] = -dzx / nl; verts[k++] = -dzy / nl; verts[k++] = 1 / nl;
+      verts[k++] = u; verts[k++] = v; verts[k++] = mtn;
     }
   }
-  for (let j = 0; j < NY; j++) {
-    for (let i = 0; i < NX; i++) {
-      const a = j * (NX + 1) + i, b = a + 1, c = a + (NX + 1) + 1, d = a + (NX + 1);
-      idx.push(a, b, c, a, c, d);
-    }
+  const idx = new Uint32Array(N * N * 6);
+  k = 0;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const a = j * (N + 1) + i, b = a + 1, c = a + N + 2, d = a + N + 1;
+    idx[k++] = a; idx[k++] = b; idx[k++] = c; idx[k++] = a; idx[k++] = c; idx[k++] = d;
   }
-
   terrainVBO = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, terrainVBO);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
   terrainIBO = gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, terrainIBO);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
   terrainCount = idx.length;
 
-  // Flat Level Water Sheet
+  // Flood water sheet (AOI only)
+  const sampleWaterTable = (u, v) => {
+    let s = 0, n = 0;
+    for (let dy = -0.04; dy <= 0.0401; dy += 0.02)
+      for (let dx = -0.04; dx <= 0.0401; dx += 0.02) { s += sampleH(u + dx, v + dy); n++; }
+    return s / n + 0.018;
+  };
   const WX = 220, WY = 230;
   const wVerts = [], wIdx = [];
   for (let j = 0; j <= WY; j++) {
-    const v = j / WY, y = (v - 0.5) * H;
+    const v = j / WY, y = (v - 0.5) * SH;
     for (let i = 0; i <= WX; i++) {
-      const u = i / WX, x = (u - 0.5) * W;
-      const zw = Math.max(sampleHMirrored(u, v) + 0.015, sampleWaterTable(u, v));
-      wVerts.push(x, y, zw, u, v);
+      const u = i / WX, x = (u - 0.5) * SW;
+      wVerts.push(x, y, Math.max(sampleH(u, v) + 0.015, sampleWaterTable(u, v)), u, v);
     }
   }
-  for (let j = 0; j < WY; j++) {
-    for (let i = 0; i < WX; i++) {
-      const a = j * (WX + 1) + i, b = a + 1, c = a + (WX + 1) + 1, d = a + (WX + 1);
-      wIdx.push(a, b, c, a, c, d);
-    }
+  for (let j = 0; j < WY; j++) for (let i = 0; i < WX; i++) {
+    const a = j * (WX + 1) + i, b = a + 1, c = a + WX + 2, d = a + WX + 1;
+    wIdx.push(a, b, c, a, c, d);
   }
   waterVBO = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, waterVBO);
@@ -903,6 +1152,8 @@ hImg.onload = () => {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, waterIBO);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(wIdx), gl.STATIC_DRAW);
   waterCount = wIdx.length;
+
+  setTimeout(() => document.getElementById('loader').classList.add('done'), 150);
 };
 hImg.src = S.textures.height;
 
@@ -921,11 +1172,14 @@ const bldgBuf = (() => {
   for (const b of S.buildings) {
     const hw = b.w * 0.68, hd = b.d * 0.68, hh = b.h * 1.25;
     const cs = Math.cos(b.rot), sn = Math.sin(b.rot);
-    const pts = [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([lx,ly]) => [b.x + lx*cs - ly*sn, b.y + lx*sn + ly*cs]);
+    const pts = [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([px,py]) => [b.x + px*cs - py*sn, b.y + px*sn + py*cs]);
     const z0 = b.z - 0.01, z1 = b.z + hh;
-    const kind = b.exposed ? 1.0 : 0.0;
-    const arr = b.arr ?? 1.0;
-    const wall = [0.93, 0.91, 0.88], roof = [0.78, 0.74, 0.70];
+    const kind = b.exposed ? 1.0 : 0.0, arr = b.arr ?? 1.0;
+    // varied rural roofs (galvanised tin, weathered slate, clay-plaster) and plastered walls
+    const hr = vhash(b.x * 13.1, b.y * 7.7);
+    const ROOFS = [[0.66, 0.68, 0.70], [0.54, 0.60, 0.62], [0.72, 0.67, 0.60], [0.60, 0.62, 0.58], [0.76, 0.73, 0.68]];
+    const roof = ROOFS[Math.floor(hr * ROOFS.length) % ROOFS.length];
+    const wv = 0.95 - hr * 0.08, wall = [wv, wv * 0.97, wv * 0.92];
     const quad = (p0,p1,p2,p3, nx,ny,nz, col) => {
       const base = v.length / 11;
       v.push(...p0, nx,ny,nz, ...col, kind, arr, ...p1, nx,ny,nz, ...col, kind, arr, ...p2, nx,ny,nz, ...col, kind, arr, ...p3, nx,ny,nz, ...col, kind, arr);
@@ -940,19 +1194,36 @@ const bldgBuf = (() => {
   return makePropMesh(v, ix);
 })();
 
+// Faceted low-poly crowns (hexagonal bipyramid) with per-tree colour and size variation
 const treeBuf = (() => {
-  const v = [], ix = [], col = [0.15, 0.46, 0.21];
-  for (const t of S.trees) {
-    const r = t.s * 0.85, z0 = t.z + t.s * 0.2, zt = t.z + t.s * 2.4;
+  const v = [], ix = [];
+  const tri = (a, b, c, col) => {
+    const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2], wx = c[0]-a[0], wy = c[1]-a[1], wz = c[2]-a[2];
+    let nx = uy*wz - uz*wy, ny = uz*wx - ux*wz, nz = ux*wy - uy*wx;
+    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
     const base = v.length / 11;
-    v.push(
-      t.x-r, t.y-r, z0, -0.5,-0.5,0.7, ...col, 0, 1,
-      t.x+r, t.y-r, z0,  0.5,-0.5,0.7, ...col, 0, 1,
-      t.x+r, t.y+r, z0,  0.5, 0.5,0.7, ...col, 0, 1,
-      t.x-r, t.y+r, z0, -0.5, 0.5,0.7, ...col, 0, 1,
-      t.x,   t.y,   zt,  0,   0,  1.0, 0.22,0.58,0.27, 0, 1
-    );
-    ix.push(base,base+1,base+4, base+1,base+2,base+4, base+2,base+3,base+4, base+3,base,base+4);
+    for (const p of [a, b, c]) v.push(p[0], p[1], p[2], nx, ny, nz + 0.35, col[0], col[1], col[2], 0, 1);
+    ix.push(base, base + 1, base + 2);
+  };
+  for (const t of S.trees) {
+    const h = vhash(t.x * 31.7, t.y * 17.3);
+    const s = t.s * (0.85 + h * 0.4);
+    const r = s * 0.95, zb = t.z + s * 0.35, zm = t.z + s * 1.15, zt = t.z + s * 2.5;
+    const g = 0.85 + h * 0.3;
+    const dark = [0.11 * g, 0.36 * g, 0.16 * g], light = [0.20 * g, 0.52 * g, 0.24 * g];
+    const rot = h * Math.PI;
+    const ring = [];
+    for (let q = 0; q < 6; q++) {
+      const a = rot + q * Math.PI / 3, rr = r * (0.88 + 0.24 * vhash(t.x + q, t.y - q));
+      ring.push([t.x + Math.cos(a) * rr, t.y + Math.sin(a) * rr, zm]);
+    }
+    const top = [t.x, t.y, zt], bot = [t.x, t.y, zb];
+    for (let q = 0; q < 6; q++) {
+      const a = ring[q], b = ring[(q + 1) % 6];
+      tri(a, b, top, q % 2 ? light : [light[0]*0.92, light[1]*0.92, light[2]*0.92]);
+      tri(b, a, bot, dark);
+    }
   }
   return makePropMesh(v, ix);
 })();
@@ -980,64 +1251,59 @@ function buildRoadRibbonMesh(segments, kindVal, baseColor, widthMajor, widthMino
   }
   return makePropMesh(v, ix);
 }
-
 const safeRoadBuf = buildRoadRibbonMesh(S.safeRoads, 2.0, [0.10, 0.68, 0.30], 0.055, 0.032);
 const expRoadBuf  = buildRoadRibbonMesh(S.exposedRoads, 3.0, [0.96, 0.14, 0.18], 0.085, 0.058);
 
 // ============================================================================
-// 4-State Simulation Timeline (Pre-Breach, Live Breach Surge, 5 May Radar, Present Today)
+// 4-state timeline
 // ============================================================================
-let animT = 0.34, playing = true, simMode = 'sim', lastNow = performance.now(), elapsedSec = 0;
+let animT = 0.78, playing = false, lastNow = performance.now(), elapsedSec = 0;
+const slider = document.getElementById('tl-slider');
 
+function setPlayIcon() { document.getElementById('play-ic').textContent = playing ? 'pause' : 'play_arrow'; }
 function selectState(mode) {
-  simMode = mode;
   ['pre','sim','may5','now'].forEach(m => document.getElementById('mp-' + m).classList.toggle('active', m === mode));
-  if (mode === 'pre') {
-    animT = 0.02; playing = false;
-  } else if (mode === 'sim') {
-    if (animT > 0.78 || animT < 0.08) animT = 0.08;
-    playing = true;
-  } else if (mode === 'may5') {
-    animT = 0.78; playing = false;
-  } else if (mode === 'now') {
-    animT = 0.98; playing = false;
-  }
-  document.getElementById('btn-play').textContent = playing ? '⏸ Pause' : '▶ Play';
+  if (mode === 'pre') { animT = 0.02; playing = false; }
+  else if (mode === 'sim') { if (animT > 0.78 || animT < 0.08) animT = 0.08; playing = true; }
+  else if (mode === 'may5') { animT = 0.78; playing = false; }
+  else if (mode === 'now') { animT = 0.98; playing = false; }
+  setPlayIcon();
   syncTimelineText();
 }
-
 function togglePlay() {
   playing = !playing;
-  if (playing && animT > 0.84) animT = 0.05;
-  document.getElementById('btn-play').textContent = playing ? '⏸ Pause' : '▶ Play';
+  if (playing && animT >= 0.76) animT = 0.02;   // play always tells the full story from 23 Apr
+  setPlayIcon();
 }
-function scrub(val) {
-  animT = Number(val) / 1000;
-  playing = false;
-  document.getElementById('btn-play').textContent = '▶ Play';
-  syncTimelineText();
-}
+function scrub(val) { animT = Number(val) / 1000; playing = false; setPlayIcon(); syncTimelineText(); }
+
+let lastPhase = '';
 function syncTimelineText() {
-  document.getElementById('tl-slider').value = Math.round(animT * 1000);
+  slider.value = Math.round(animT * 1000);
+  slider.style.setProperty('--p', (animT * 100).toFixed(1) + '%');
   const uz = lang === 'uz';
-  const el = document.getElementById('tl-status');
+  const fl = fmt2(M.newlyFloodedAreaHa), rd = fmt2(M.exposedDrivableRoadsKm);
+  let chip, txt, phase;
   if (animT < 0.08) {
-    el.textContent = uz
-      ? '23-aprel 2020 (Toshqindan oldin) — Sardoba suv ombori to\'la, barcha yo\'llar ochiq'
-      : '23 Apr 2020 (Pre-Breach) — Sardoba Reservoir intact, all roads open';
+    phase = 'pre'; chip = uz ? '23-APR' : '23 APR';
+    txt = uz ? 'Toshqindan oldin (23-aprel) — Sardoba suv ombori to\'la, yangi toshqin yo\'q' : 'Pre-breach (23 Apr) — Sardoba Reservoir intact, no new flooding mapped';
   } else if (animT < 0.62) {
-    el.textContent = uz
-      ? '1–3-may 2020 (Haqiqiy toshqin oqimi) — To\'g\'ondan chiqqan sel shimolga yoyilmoqda'
-      : '1–3 May 2020 (Dam Breach Surge) — Floodwave pouring northward from breach';
+    phase = 'sim'; chip = uz ? '1–3-MAY' : '1–3 MAY';
+    txt = uz ? 'To\'g\'on yorildi — sel suvi shimolga yoyilmoqda' : 'Dam breach surge — floodwave pouring northward from the breach';
   } else if (animT < 0.85) {
-    el.textContent = uz
-      ? '5-may 2020 (Radar natijasi) — 11,538 ga toshqin, 38.12 km yo\'l yopiq (qizil)'
-      : '5 May 2020 (SAR Extent) — 11,538 ha flooded, 38.12 km roads blocked (red)';
+    phase = 'may5'; chip = uz ? '5-MAY' : '5 MAY';
+    txt = uz ? `Sentinel-1 radar: ${fl} ga yangi toshqin, ${rd} km avtomobil yo'li ehtimoliy ta'sirda (qizil)` : `Sentinel-1 radar: ${fl} ha newly flooded, ${rd} km drivable roads potentially exposed (red)`;
   } else {
-    el.textContent = uz
-      ? 'Hozirgi holati (Bugungi kun) — Toshqin suvi chekingan, suv ombori va yo\'llar tiklangan'
-      : 'Present State (Today) — Floodwaters receded, roads & reservoir restored';
+    phase = 'now'; chip = uz ? 'BUGUN' : 'TODAY';
+    txt = uz ? 'Hozirgi holat (illyustrativ) — toshqin suvi chekingan; bu Sentinel-1 natijasi emas' : 'Present state (illustrative) — floodwaters receded; not a Sentinel-1 result';
   }
+  const key = phase + lang;
+  if (key !== lastPhase) {            // touch the DOM only when the phase or language changes
+    document.getElementById('tl-chip').textContent = chip;
+    document.getElementById('tl-status').textContent = txt;
+    ['pre','sim','may5','now'].forEach(m => document.getElementById('mp-' + m).classList.toggle('active', m === phase));
+  }
+  lastPhase = key;
 }
 
 function drawProps(buf, mvp, eye, waveVal, recedeVal) {
@@ -1045,22 +1311,14 @@ function drawProps(buf, mvp, eye, waveVal, recedeVal) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buf.vbo);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.ibo);
   const st = 44;
-  const p = gl.getAttribLocation(progProps, 'aPos');
-  const n = gl.getAttribLocation(progProps, 'aNorm');
-  const c = gl.getAttribLocation(progProps, 'aCol');
-  const k = gl.getAttribLocation(progProps, 'aKind');
-  const a = gl.getAttribLocation(progProps, 'aArr');
-  gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 3, gl.FLOAT, false, st, 0);
-  gl.enableVertexAttribArray(n); gl.vertexAttribPointer(n, 3, gl.FLOAT, false, st, 12);
-  gl.enableVertexAttribArray(c); gl.vertexAttribPointer(c, 3, gl.FLOAT, false, st, 24);
-  gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 1, gl.FLOAT, false, st, 36);
-  gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 1, gl.FLOAT, false, st, 40);
-  gl.uniformMatrix4fv(gl.getUniformLocation(progProps, 'uMVP'), false, mvp);
-  gl.uniform3fv(gl.getUniformLocation(progProps, 'uEye'), eye);
-  gl.uniform2f(gl.getUniformLocation(progProps, 'uSceneWH'), S.sceneWidthKm, S.sceneHeightKm);
-  gl.uniform1f(gl.getUniformLocation(progProps, 'uWave'), waveVal);
-  gl.uniform1f(gl.getUniformLocation(progProps, 'uRecede'), recedeVal);
-  gl.uniform1f(gl.getUniformLocation(progProps, 'uTime'), elapsedSec);
+  const loc = n => A_(progProps, n);
+  const attrs = [['aPos', 3, 0], ['aNorm', 3, 12], ['aCol', 3, 24], ['aKind', 1, 36], ['aArr', 1, 40]];
+  for (const [n, sz, off] of attrs) { const l = loc(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, st, off); }
+  gl.uniformMatrix4fv(U_(progProps, 'uMVP'), false, mvp);
+  gl.uniform3fv(U_(progProps, 'uEye'), eye);
+  gl.uniform1f(U_(progProps, 'uWave'), waveVal);
+  gl.uniform1f(U_(progProps, 'uRecede'), recedeVal);
+  gl.uniform1f(U_(progProps, 'uTime'), elapsedSec);
   gl.drawElements(gl.TRIANGLES, buf.count, gl.UNSIGNED_INT, 0);
 }
 
@@ -1069,177 +1327,162 @@ function projectToScreen(x, y, z, mvp, cssW, cssH) {
   const cy = mvp[1]*x + mvp[5]*y + mvp[9]*z + mvp[13];
   const cw = mvp[3]*x + mvp[7]*y + mvp[11]*z + mvp[15];
   if (cw <= 0.1) return null;
-  const ndcX = cx / cw, ndcY = cy / cw;
-  if (ndcX < -1.1 || ndcX > 1.1 || ndcY < -1.1 || ndcY > 1.1) return null;
-  return [(ndcX * 0.5 + 0.5) * cssW, (0.5 - ndcY * 0.5) * cssH];
+  const nx = cx / cw, ny = cy / cw;
+  if (nx < -1.1 || nx > 1.1 || ny < -1.1 || ny > 1.1) return null;
+  return [(nx * 0.5 + 0.5) * cssW, (0.5 - ny * 0.5) * cssH];
 }
 
+const CHK = {};
+const chk = id => (CHK[id] || (CHK[id] = document.getElementById(id))).checked;
+const needle = document.getElementById('needle');
+const CAM_KEYS = ['yaw', 'pitch', 'dist', 'tx', 'ty', 'tz'];
+let skipToggle = false, lastYawDeg = '';
+
 function frame(now) {
+  requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - lastNow) / 1000);
+
+  // Idle optimisation: when paused and the camera is settled, render at ~30 fps (water still shimmers)
+  let moving = pointers.size > 0;
+  for (const key of CAM_KEYS) if (Math.abs(camGoal[key] - cam[key]) > 1e-4) { moving = true; break; }
+  if (!playing && !moving) { skipToggle = !skipToggle; if (skipToggle) return; }
+
   lastNow = now;
   elapsedSec += dt;
 
   const lerp = 1 - Math.exp(-dt * 9.5);
-  cam.yaw   += (camGoal.yaw - cam.yaw) * lerp;
-  cam.pitch += (camGoal.pitch - cam.pitch) * lerp;
-  cam.dist  += (camGoal.dist - cam.dist) * lerp;
-  cam.tx    += (camGoal.tx - cam.tx) * lerp;
-  cam.ty    += (camGoal.ty - cam.ty) * lerp;
-  cam.tz    += (camGoal.tz - cam.tz) * lerp;
+  for (const key of CAM_KEYS) cam[key] += (camGoal[key] - cam[key]) * lerp;
+  const yawDeg = (cam.yaw * 180 / Math.PI).toFixed(1);
+  if (yawDeg !== lastYawDeg) { needle.style.transform = `rotate(${yawDeg}deg)`; lastYawDeg = yawDeg; }
 
   if (playing) {
     animT += dt * 0.058;
-    // Loop smoothly through Pre-Breach -> Breach Surge -> 5 May Impact -> Present Recovery
     if (animT > 1.0) animT = 0.02;
     syncTimelineText();
   }
 
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // resolution budget: crisp on retina, but cap total pixels on large screens
   const cssW = canvas.clientWidth, cssH = canvas.clientHeight;
+  let dpr = Math.min(2, window.devicePixelRatio || 1);
+  const maxPx = 3.6e6;
+  if (cssW * cssH * dpr * dpr > maxPx) dpr = Math.sqrt(maxPx / (cssW * cssH));
   const w = Math.floor(cssW * dpr), h = Math.floor(cssH * dpr);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-
   gl.viewport(0, 0, w, h);
+  gl.clearColor(0.80, 0.87, 0.94, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-  // 1. Sky Dome
-  gl.disable(gl.DEPTH_TEST);
-  gl.useProgram(progSky);
-  gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadVBO);
-  const sqLoc = gl.getAttribLocation(progSky, 'aQuad');
-  gl.enableVertexAttribArray(sqLoc);
-  gl.vertexAttribPointer(sqLoc, 2, gl.FLOAT, false, 0, 0);
-  gl.uniform1f(gl.getUniformLocation(progSky, 'uTime'), elapsedSec);
-  gl.uniform1f(gl.getUniformLocation(progSky, 'uPitch'), cam.pitch);
-  gl.uniform1f(gl.getUniformLocation(progSky, 'uYaw'), cam.yaw);
-  gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-  // 2. Camera Matrices
-  gl.enable(gl.DEPTH_TEST);
   const ex = cam.tx + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw);
   const ey = cam.ty - cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw);
   const ez = cam.tz + cam.dist * Math.sin(cam.pitch);
   const eye = new Float32Array([ex, ey, ez]);
-  const proj = mat4Perspective(38 * Math.PI / 180, w / h, 0.5, 220.0);
+  const proj = mat4Perspective(38 * Math.PI / 180, w / h, 0.3, 700.0);
   const view = mat4LookAt(eye, [cam.tx, cam.ty, cam.tz], [0, 0, 1]);
   const mvp = mat4Mul(proj, view);
 
-  // Compute physical flood parameters across the 4 phases:
-  // - waveVal: advances 0 -> 0.97 during animT [0.06 .. 0.62]
-  // - surgeAmt: rises 0 -> 1 during breach surge [0.06 .. 0.45], then drains 1 -> 0 into exact 5 May basins [0.54 .. 0.74]
-  // - recedeVal: 0 through 5 May [0 .. 0.84], then recedes 0 -> 1 for Present State [0.84 .. 0.96]
+  // 1. Sky
+  gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(progSky);
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadVBO);
+  const sqLoc = A_(progSky, 'aQuad');
+  gl.enableVertexAttribArray(sqLoc);
+  gl.vertexAttribPointer(sqLoc, 2, gl.FLOAT, false, 0, 0);
+  gl.uniformMatrix4fv(U_(progSky, 'uInvVP'), false, mat4Invert(mvp));
+  gl.uniform3fv(U_(progSky, 'uEye'), eye);
+  gl.uniform1f(U_(progSky, 'uTime'), elapsedSec);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.disableVertexAttribArray(sqLoc);
+  gl.enable(gl.DEPTH_TEST);
+
+  // Flood phases
   const waveVal = animT < 0.06 ? 0.0 : Math.min(0.97, ((animT - 0.06) / 0.56) * 0.97);
   let surgeAmt = 0.0;
-  if (animT >= 0.06 && animT < 0.54) {
-    surgeAmt = Math.min(1.0, (animT - 0.06) / 0.12);
-  } else if (animT >= 0.54 && animT < 0.74) {
-    surgeAmt = 1.0 - (animT - 0.54) / 0.20;
-  }
+  if (animT >= 0.06 && animT < 0.54) surgeAmt = Math.min(1.0, (animT - 0.06) / 0.12);
+  else if (animT >= 0.54 && animT < 0.74) surgeAmt = 1.0 - (animT - 0.54) / 0.20;
   const recedeVal = animT < 0.84 ? 0.0 : Math.min(1.0, (animT - 0.84) / 0.12);
   const impactVal = animT < 0.60 ? 0.0 : Math.min(1.0, (animT - 0.60) / 0.14);
+  const showCrop = chk('chk-crop') ? 1.0 : 0.0;
 
-  // 3. Draw Circular-Faded Mirrored Terrain
-  if (terrainVBO && terrainCount > 0) {
+  // 2. Terrain
+  if (terrainVBO) {
     gl.useProgram(progTerrain);
     gl.bindBuffer(gl.ARRAY_BUFFER, terrainVBO);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, terrainIBO);
-    const st = 32;
-    const pL = gl.getAttribLocation(progTerrain, 'aPos');
-    const nL = gl.getAttribLocation(progTerrain, 'aNorm');
-    const uL = gl.getAttribLocation(progTerrain, 'aUV');
-    gl.enableVertexAttribArray(pL); gl.vertexAttribPointer(pL, 3, gl.FLOAT, false, st, 0);
-    gl.enableVertexAttribArray(nL); gl.vertexAttribPointer(nL, 3, gl.FLOAT, false, st, 12);
-    gl.enableVertexAttribArray(uL); gl.vertexAttribPointer(uL, 2, gl.FLOAT, false, st, 24);
-
-    gl.uniformMatrix4fv(gl.getUniformLocation(progTerrain, 'uMVP'), false, mvp);
-    gl.uniform3fv(gl.getUniformLocation(progTerrain, 'uEye'), eye);
-    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uWave'), waveVal);
-    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uSurgeAmt'), surgeAmt);
-    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uRecede'), recedeVal);
-    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uImpact'), impactVal);
-    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uTime'), elapsedSec);
-    gl.uniform1f(gl.getUniformLocation(progTerrain, 'uShowCrop'), document.getElementById('chk-crop').checked ? 1.0 : 0.0);
-
-    const bindT = (u, tex, name) => {
-      gl.activeTexture(gl.TEXTURE0 + u);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.uniform1i(gl.getUniformLocation(progTerrain, name), u);
-    };
-    bindT(0, texAlbedo, 'uAlbedo');
-    bindT(1, texPerm, 'uPerm');
-    bindT(2, texFloodMask, 'uFloodMask');
-    bindT(3, texSurge, 'uSurge');
-    bindT(4, texArrival, 'uArrival');
-    bindT(5, texCrop, 'uCrop');
-
+    const st = 36;
+    const tl = n => A_(progTerrain, n);
+    const attrs = [['aPos', 3, 0], ['aNorm', 3, 12], ['aUV', 2, 24], ['aMtn', 1, 32]];
+    const used = [];
+    for (const [n, sz, off] of attrs) { const l = tl(n); if (l < 0) continue; used.push(l); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, st, off); }
+    const U = n => U_(progTerrain, n);
+    gl.uniformMatrix4fv(U('uMVP'), false, mvp);
+    gl.uniform3fv(U('uEye'), eye);
+    gl.uniform2f(U('uWH'), SW, SH);
+    gl.uniform1f(U('uWave'), waveVal);
+    gl.uniform1f(U('uSurgeAmt'), surgeAmt);
+    gl.uniform1f(U('uRecede'), recedeVal);
+    gl.uniform1f(U('uImpact'), impactVal);
+    gl.uniform1f(U('uTime'), elapsedSec);
+    gl.uniform1f(U('uShowCrop'), showCrop);
+    gl.uniform1f(U('uShowAoi'), chk('chk-aoi') ? 1.0 : 0.0);
+    [[texAlbedo,'uAlbedo'],[texPerm,'uPerm'],[texFloodMask,'uFloodMask'],[texSurge,'uSurge'],[texArrival,'uArrival'],[texCrop,'uCrop']]
+      .forEach(([tex, name], u) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U(name), u); });
     gl.drawElements(gl.TRIANGLES, terrainCount, gl.UNSIGNED_INT, 0);
+    used.forEach(l => gl.disableVertexAttribArray(l));
   }
 
-  // 4. Draw Realistic 3D Rising Surge & Flat Basin Water
-  if (waterVBO && waterCount > 0) {
+  // 3. Water
+  if (waterVBO) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     gl.useProgram(progWater);
     gl.bindBuffer(gl.ARRAY_BUFFER, waterVBO);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, waterIBO);
-    const wst = 20;
-    const wpL = gl.getAttribLocation(progWater, 'aPos');
-    const wuL = gl.getAttribLocation(progWater, 'aUV');
-    gl.enableVertexAttribArray(wpL); gl.vertexAttribPointer(wpL, 3, gl.FLOAT, false, wst, 0);
-    gl.enableVertexAttribArray(wuL); gl.vertexAttribPointer(wuL, 2, gl.FLOAT, false, wst, 12);
-
-    gl.uniformMatrix4fv(gl.getUniformLocation(progWater, 'uMVP'), false, mvp);
-    gl.uniform3fv(gl.getUniformLocation(progWater, 'uEye'), eye);
-    gl.uniform1f(gl.getUniformLocation(progWater, 'uWave'), waveVal);
-    gl.uniform1f(gl.getUniformLocation(progWater, 'uSurgeAmt'), surgeAmt);
-    gl.uniform1f(gl.getUniformLocation(progWater, 'uRecede'), recedeVal);
-    gl.uniform1f(gl.getUniformLocation(progWater, 'uImpact'), impactVal);
-    gl.uniform1f(gl.getUniformLocation(progWater, 'uTime'), elapsedSec);
-    gl.uniform1f(gl.getUniformLocation(progWater, 'uShowCrop'), document.getElementById('chk-crop').checked ? 1.0 : 0.0);
-
-    const bindW = (u, tex, name) => {
-      gl.activeTexture(gl.TEXTURE0 + u);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.uniform1i(gl.getUniformLocation(progWater, name), u);
-    };
-    bindW(0, texPerm, 'uPerm');
-    bindW(1, texFloodMask, 'uFloodMask');
-    bindW(2, texSurge, 'uSurge');
-    bindW(3, texArrival, 'uArrival');
-    bindW(4, texDepth, 'uDepth');
-    bindW(5, texCrop, 'uCrop');
-
+    const wpL = A_(progWater, 'aPos'), wuL = A_(progWater, 'aUV');
+    gl.enableVertexAttribArray(wpL); gl.vertexAttribPointer(wpL, 3, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(wuL); gl.vertexAttribPointer(wuL, 2, gl.FLOAT, false, 20, 12);
+    const U = n => U_(progWater, n);
+    gl.uniformMatrix4fv(U('uMVP'), false, mvp);
+    gl.uniform3fv(U('uEye'), eye);
+    gl.uniform1f(U('uWave'), waveVal);
+    gl.uniform1f(U('uSurgeAmt'), surgeAmt);
+    gl.uniform1f(U('uRecede'), recedeVal);
+    gl.uniform1f(U('uImpact'), impactVal);
+    gl.uniform1f(U('uTime'), elapsedSec);
+    gl.uniform1f(U('uShowCrop'), showCrop);
+    [[texPerm,'uPerm'],[texFloodMask,'uFloodMask'],[texSurge,'uSurge'],[texArrival,'uArrival'],[texDepth,'uDepth'],[texCrop,'uCrop']]
+      .forEach(([tex, name], u) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U(name), u); });
     gl.drawElements(gl.TRIANGLES, waterCount, gl.UNSIGNED_INT, 0);
+    gl.disableVertexAttribArray(wpL); gl.disableVertexAttribArray(wuL);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   }
 
-  // 5. Draw Roads, Houses & Trees
+  // 4. Roads, houses, trees
   gl.useProgram(progProps);
-  if (document.getElementById('chk-safe-rd').checked) drawProps(safeRoadBuf, mvp, eye, waveVal, recedeVal);
-  if (document.getElementById('chk-exp-rd').checked)  drawProps(expRoadBuf, mvp, eye, waveVal, recedeVal);
-  if (document.getElementById('chk-bldg').checked)    drawProps(bldgBuf, mvp, eye, waveVal, recedeVal);
-  if (document.getElementById('chk-tree').checked)    drawProps(treeBuf, mvp, eye, waveVal, recedeVal);
+  if (chk('chk-safe-rd')) drawProps(safeRoadBuf, mvp, eye, waveVal, recedeVal);
+  if (chk('chk-exp-rd'))  drawProps(expRoadBuf, mvp, eye, waveVal, recedeVal);
+  if (chk('chk-bldg'))    drawProps(bldgBuf, mvp, eye, waveVal, recedeVal);
+  if (chk('chk-tree'))    drawProps(treeBuf, mvp, eye, waveVal, recedeVal);
+  for (let l = 0; l < 5; l++) gl.disableVertexAttribArray(l);
 
-  // 6. Floating 3D Rescue Callouts (hide hazard callouts in Present State so Present State looks clean!)
-  if (document.getElementById('chk-pins').checked && recedeVal < 0.7) {
-    for (const item of pinEls) {
-      const sc = projectToScreen(item.data.x, item.data.y, item.data.z, mvp, cssW, cssH);
-      if (!sc) {
-        item.el.style.display = 'none';
-      } else {
-        item.el.style.display = 'block';
-        item.el.style.left = sc[0] + 'px';
-        item.el.style.top = sc[1] + 'px';
-      }
+  // 5. Floating labels (hazard labels hidden in the present-state view)
+  const showPins = chk('chk-pins');
+  for (const item of pinEls) {
+    const allowed = showPins && (item.data.aoi ? chk('chk-aoi') : recedeVal < 0.7);
+    const sc = allowed ? projectToScreen(item.data.x, item.data.y, item.data.z, mvp, cssW, cssH) : null;
+    const vis = !!sc;
+    if (vis !== item.vis) { item.el.style.display = vis ? 'inline-flex' : 'none'; item.vis = vis; }
+    if (!vis) continue;
+    const px = sc[0].toFixed(1) + 'px', py = sc[1].toFixed(1) + 'px';
+    if (px !== item.px || py !== item.py) {
+      item.el.style.setProperty('--x', px); item.el.style.setProperty('--y', py);
+      item.px = px; item.py = py;
     }
-  } else {
-    for (const item of pinEls) item.el.style.display = 'none';
   }
-
-  requestAnimationFrame(frame);
 }
+
+applyLang();
 requestAnimationFrame(frame);
 </script>
 </body>

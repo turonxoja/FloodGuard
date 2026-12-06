@@ -9,13 +9,15 @@
 - **Team Name:** FloodGuard
 - **Selected Challenge:** Challenge 1 — Flood Impact Analysis (Sardoba Dam Breach, Syrdarya Region, Uzbekistan)
 
-| # | Team Member | Role |
-|---|---|---|
-| 1 | *[Team Leader Name]* | Team Lead & Data Workflow Coordinator |
-| 2 | *[Member 2 Name]* | Validation & Error Analysis Specialist |
-| 3 | *[Member 3 Name]* | 3D Web Map & Visualization Designer |
-| 4 | *[Member 4 Name]* | Geospatial Documentation & Repository Maintainer |
-| 5 | *[Member 5 Name]* | Pitch & Operational Demo Presenter |
+| Name | GitHub | Role | Responsibilities |
+|---|---|---|---|
+| Erkinjon Abdullayev | [@abdullayeverkinjon7771-alt](https://github.com/abdullayeverkinjon7771-alt) | Presenter | Pitch and Q&A lead, slides and 3-minute video, project narrative (§2), final submission |
+| Muhammadqodir Mirzaboyev | [@Mirzaboyev-testing](https://github.com/Mirzaboyev-testing) | Developer | Pipeline architecture and integration (`scripts/run_analysis.js`, `notebooks/sardoba_flood_analysis.ipynb`), priority-location selection (pipeline step 6), web/3D data export (`docs/data.js`, `scripts/export_3d_assets.js`), dependencies and reproducibility (`package.json`, `requirements.txt`) |
+| Shagzodbek Shamsiyev | [@shaxzod2207](https://github.com/shaxzod2207) | Researcher | SAR flood-detection method: 5×5 speckle filter, dual-polarisation change rule (ΔVV ≤ −2.5 dB, PostVV ≤ −14.2 dB, VH confirmation) chosen on the 10 dev examples, permanent-water and reservoir-drawdown handling, connected-component cleanup. Data sources and limitations (§4–5) |
+| Turonxoja Avazxonov | [@turonxoja](https://github.com/turonxoja) | Designer | 3D viewer UI/UX and visual design (`docs/`), legend and colour system, Blender scene and renders (`blender_sim/`), slide and video visuals |
+| Umarxon Abitxonov | [@umarxon7887](https://github.com/umarxon7887) | Tester | Exposure checks (cropland hectares, clipped road km, vector/raster area cross-check), 36-point sample check and error analysis (`outputs/validation_results.csv`), output schema checks against `06_templates/`, fresh-clone reproduction test, viewer test on the demo laptop, repository and GitHub Pages |
+
+Per-member detail, AI-use breakdown and Q&A preparation: [TEAM_CONTRIBUTIONS.md](TEAM_CONTRIBUTIONS.md).
 
 ---
 
@@ -25,12 +27,14 @@ After the **1 May 2020 Sardoba Dam Breach** in Syrdarya Region, emergency respon
 
 **FloodGuard** provides:
 1. **A Reproducible Dual-Polarization Sentinel-1A SAR Analysis Pipeline** (`scripts/run_analysis.js` and `notebooks/sardoba_flood_analysis.ipynb`) operating strictly inside `01_aoi/pilot_boundary.gpkg` (`87,612.54 ha`) in metric **`EPSG:32642` (WGS 84 / UTM Zone 42N)**.
-2. **An Interactive 3D Web Map & Operational Dashboard** (`dashboard/index.html`) featuring:
-   - Pre-event (`2020-04-23`) vs. post-event (`2020-05-05`) Sentinel-1A SAR crossfade slider;
+2. **An Interactive Web Map & Operational Dashboard** (`docs/index.html`, zero-dependency HTML5 Canvas, EN/UZ) featuring:
+   - Pre-event (`2020-04-23`) vs. post-event (`2020-05-05`) Sentinel-1A SAR comparison (Before / After / Split views);
    - Newly flooded land (`11,537.66 ha`) cleanly separated from permanent water (`2,269.92 ha`) and reservoir drawdown;
    - Potentially exposed cropland (`6,049.30 ha`) and clipped OpenStreetMap road segments (`38.12 km` drivable; `88.76 km` all mapped, marked **indicative**);
-   - **3D Priority Inspection Queue** (`FL-001` to `FL-012`) with 3D extruded impact pillars, one-click camera fly-to, CSV export, and built-in **60-second Live Demo Tour**;
-   - Interactive **36-point self-diagnostic validation layer** with per-point SAR dB values and error explanations.
+   - **Priority Inspection Queue** (`FL-001` to `FL-012`) with click-to-zoom on each site and CSV export;
+   - Interactive **36-point self-diagnostic validation table** with per-point SAR dB values, error explanations and CSV export.
+3. **A WebGL 3D Rescue Simulation** (`docs/sim3d.html`, no external 3D library): pre-breach, modelled surge, 5 May radar impact and present-state views; roads inside vs. outside the mapped flood (potentially exposed, not confirmed closed); 7,195 settlement footprints and 1,494 trees from WorldCover. The surge animation is an illustrative flow model; the 5 May state is the Sentinel-1 result.
+4. **A Blender 4.0 photoreal scene builder** (`blender_sim/build_blender_scene.py`) for presentation stills.
 
 > **Interpretation Rule:** An asset inside the mapped flood footprint is **potentially exposed** only. Satellite radar observations do not establish confirmed structural damage, road closure, or the presence of people.
 
@@ -84,6 +88,38 @@ All area and length metrics are computed strictly inside `01_aoi/pilot_boundary.
    - **Smooth Pre-Event Bare-Soil Branch:** `ΔVH ≤ -3.5 dB` AND `PostVH ≤ -21.5 dB` AND `PostVV ≤ -15.0 dB` AND `ΔVV ≤ -1.5 dB` (captures pre-event smooth fallow parcels such as `DEV-01` where `PreVV` was already `-14.1 dB` while `VH` dropped `-6.05 dB`).
 4. **Connected-Component Cleanup:** Interior pinholes `≤ 8 pixels` (`0.08 ha`) are filled, and isolated patches `< 25 pixels` (`0.25 ha`) are removed (`4-connected`), yielding `880` topologically clean flood polygons whose vector area (`11,537.66 ha`) matches the raster pixel count identically.
 
+### Development-Set Check (the only points used for tuning — `outputs/dev_examples_results.csv`)
+`node scripts/run_analysis.js` re-evaluates the final rule on all 10 development points every run. **8 of 9 labelled dev points are classified correctly**; `DEV-10` has an `uncertain` reference label.
+
+| Point | Label | Map | ΔVV (dB) | Post VV (dB) | ΔVH (dB) | Post VH (dB) | Note |
+|---|---|---|---:|---:|---:|---:|---|
+| `DEV-01` | flooded | flooded | −3.22 | −17.30 | −6.05 | −22.45 | Caught only by the smooth-soil VH branch (pre-event VV already dark) |
+| `DEV-02` | flooded | **non_flooded** | −0.10 | −11.30 | −0.60 | −20.01 | **Missed:** no backscatter drop at all on 5 May (likely vegetated/emergent flooding or water already gone); no threshold catches it without flooding dry fields, so we accepted this miss |
+| `DEV-03`–`DEV-05` | flooded | flooded | −5.35 … −7.64 | −16.59 … −19.14 | −4.04 … −6.67 | ≤ −24.32 | Clear specular drop |
+| `DEV-06`–`DEV-09` | non_flooded | non_flooded | −0.94 … +4.74 | −7.11 … −7.75 | −0.07 … +3.87 | ≥ −17.99 | Stable/rising backscatter on dry fields |
+| `DEV-10` | uncertain | non_flooded | +0.47 | −9.04 | +3.62 | −13.82 | Not scored |
+
+**Why these values:** the four clearly flooded dev points (`DEV-01`, `DEV-03`–`DEV-05`) have post-event VV ≤ −16.6 dB and ΔVV ≤ −3.2 dB, while dry dev points stay at VV ≈ −7 dB with ΔVV ≥ −0.94 dB. `ΔVV ≤ −2.5 dB` and `PostVV ≤ −14.2 dB` sit inside this gap, with margin on both sides. The VH condition rejects VV-only drops caused by wet or ploughed soil.
+
+### Threshold Sensitivity (`outputs/threshold_sensitivity.csv`, validation set not used)
+| Variant | New-flood area (ha) | Change vs. chosen | Dev correct |
+|---|---:|---:|---:|
+| **Chosen** (ΔVV −2.5, PostVV −14.2, min patch 25 px) | **11,537.66** | 0.0 % | 8/9 |
+| ΔVV −2.0 / −3.0 dB | 11,668.34 / 11,353.04 | +1.1 % / −1.6 % | 8/9 |
+| PostVV −13.7 / −14.7 dB | 11,854.59 / 11,166.68 | +2.7 % / −3.2 % | 8/9 |
+| Min patch 10 / 50 px | 11,617.41 / 11,457.60 | +0.7 % / −0.7 % | 8/9 |
+
+Moving any threshold by ±0.5 dB changes the flooded area by at most 3.2 %, so the headline numbers do not depend on one finely tuned value.
+
+### Data Context & Coverage
+| Layer | Date | Represents event date? | Coverage gaps |
+|---|---|---|---|
+| Sentinel-1A VV/VH (orbit 151, desc.) | 2020-04-23 / 2020-05-05 | Yes (4 days after breach, not the peak) | **None:** 0 NoData pixels in all four rasters across the 8,761,254-pixel AOI grid |
+| Permanent water mask (JRC GSW ≥ 80 % or WorldCover 80) | JRC 1984–2020, WorldCover 2020 | Yes | JRC alone misses the recently filled reservoir; WorldCover fills it |
+| Cropland (WorldCover 2020 class 40) | 2020 | Yes (same year) | Global 10 m product; small parcels and field edges may be misclassified |
+| OSM roads | Current extract (post-2020) | **No → road totals are indicative** | Mapping completeness varies; rural tracks under-mapped |
+| Validation reference (Sentinel-2 L2A) | 2020-04-19 / 2020-05-04 | 1 day before the SAR post image | Cloud-filtered with SCL; `expert_verified = False` for all points in the pack |
+
 ---
 
 ## 5. Self-Diagnostic Sample Check (All 36 Validation Points)
@@ -103,8 +139,13 @@ All area and length metrics are computed strictly inside `01_aoi/pilot_boundary.
 1. **Acquisition Timing & 1-Day Validation Gap:** Sentinel-1A post-event imagery (`2020-05-05T01:30Z`) reflects conditions **4 days after** the 1 May breach rather than instantaneous peak flood extent everywhere. Moreover, the Sentinel-2 optical reference (`2020-05-04`) precedes the SAR pass by 1 day, during which shallow sheet water could recede or advance.
 2. **Emergent Vegetation & Settlement Double-Bounce:** Flooded cotton/wheat canopies, orchard rows, and settlement walls produce radar double-bounce (`PostVV > -13 dB`), causing conservative under-detection along vegetated margins (`VAL-04`, `VAL-06`, `VAL-07`, `VAL-13`).
 3. **May Cotton/Wheat Irrigation:** Active May irrigation lowers soil backscatter and creates ambiguity near detection boundaries (`FL-012` flagged explicitly for ground audit).
-4. **Indicative Road Network:** OSM road vectors reflect post-2020 mapping completeness rather than exact May 2020 conditions.
-5. **EU Galileo Field Verification Extension:** Because Uzbekistan lies outside EGNOS geostationary SBAS coverage, field inspection teams visiting priority locations `FL-001..FL-012` can leverage **EU Galileo High Accuracy Service (HAS, < 20 cm PPP)** and **Galileo OSNMA** anti-spoofing authentication for verified ground-truth geotagged photos.
+4. **Indicative Road Network:** OSM road vectors reflect post-2020 mapping completeness rather than exact May 2020 conditions. A road segment inside the flood footprint is **potentially exposed**, not confirmed closed; a segment outside it is not confirmed passable.
+5. **Smooth Surfaces (Asphalt, Runways, Bare Smooth Soil):** Smooth surfaces also reflect radar away from the sensor and look dark, like water. Asphalt is dark on *both* dates, so the directional-decrease rule (ΔVV ≤ −2.5 dB) normally rejects it. Freshly smoothed or levelled fields between the two dates can still create false detections; the VH condition reduces but does not remove this risk.
+6. **Radar Shadow & Layover:** The outflow plain is flat (no steep slopes facing away from the sensor), so radar shadow is negligible inside the AOI. We therefore did not apply a DEM/HAND filter. Adding Copernicus DEM GLO-30 HAND filtering is listed as future work.
+7. **Sample Check Is Not an Accuracy Estimate:** 36 points (only 28 with a definite label) cannot support area-wide accuracy statistics. The reference labels come from Sentinel-2 MNDWI and are marked `expert_verified = False` in the pack.
+8. **EU Galileo Field Verification Extension:** Because Uzbekistan lies outside EGNOS geostationary SBAS coverage, field inspection teams visiting priority locations `FL-001..FL-012` can leverage **EU Galileo High Accuracy Service (HAS, < 20 cm PPP)** and **Galileo OSNMA** anti-spoofing authentication for verified ground-truth geotagged photos.
+
+**Future work:** Copernicus DEM GLO-30 / HAND filtering of elevated false positives, comparison with the UN-SPIDER / Sentinel Asia Sardoba reference maps, and a second post-event Sentinel-1 date to track recession.
 
 ---
 
@@ -112,16 +153,23 @@ All area and length metrics are computed strictly inside `01_aoi/pilot_boundary.
 
 ```text
 FloodGuard/
-├── dashboard/
+├── docs/                           # Web app (also served by GitHub Pages)
 │   ├── index.html                  # Interactive 3D Web Map & Operational Dashboard
+│   ├── sim3d.html                  # WebGL 3D flood & rescue simulation
 │   ├── data.js                     # Auto-generated metrics, GeoJSON & validation bundle
+│   ├── overlays.js                 # Auto-generated SAR / flood overlay images
+│   ├── sim3d_data.js               # Auto-generated 3D terrain, roads & settlement data
 │   └── assets/                     # Rendered pre/post Sentinel-1A SAR & flood PNG layers
+├── blender_sim/
+│   └── build_blender_scene.py      # Blender 4.0 photoreal scene builder (blender -b --python)
 ├── notebooks/
 │   └── sardoba_flood_analysis.ipynb # Reproducible Python geospatial notebook
 ├── outputs/
 │   ├── summary_metrics.csv         # 4 required metrics + 5 validation category counts
 │   ├── exposed_roads_by_class.csv  # Clipped exposed road length by OSM highway class
 │   ├── validation_results.csv      # Per-point results across all 36 validation points
+│   ├── dev_examples_results.csv    # Final rule re-checked on the 10 development (tuning) points
+│   ├── threshold_sensitivity.csv   # ±0.5 dB / min-patch sensitivity of the flood area
 │   ├── priority_locations.csv      # 12 ranked priority inspection locations (EPSG:4326)
 │   ├── priority_locations.geojson  # GeoJSON version of ranked priority locations
 │   ├── new_flood_extent.gpkg       # Polygonized new flood layer (EPSG:32642)
@@ -129,9 +177,11 @@ FloodGuard/
 │   ├── exposed_roads.gpkg          # Clipped exposed OSM roads layer (EPSG:32642)
 │   └── exposed_cropland.tif        # Binary exposed cropland GeoTIFF (EPSG:32642)
 ├── scripts/
-│   └── run_analysis.js             # Zero-dependency Node.js (>=22.5) end-to-end pipeline
+│   ├── run_analysis.js             # Zero-dependency Node.js (>=22.5) end-to-end pipeline
+│   └── export_3d_assets.js         # Exports 3D terrain/roads/settlements for the web sim & Blender
 ├── requirements.txt                # Python package list for notebook workflow
 ├── package.json
+├── TEAM_CONTRIBUTIONS.md           # Who did what, AI use, Q&A preparation
 └── README.md
 ```
 
@@ -147,29 +197,32 @@ FloodGuard/data_pack/uzspace_ch1_sardoba_flood_pack/
 *(Raw data pack files are excluded via `.gitignore` per hackathon rules.)*
 
 ### Step 2: Launch the Interactive 3D Dashboard Prototype
-Open `dashboard/index.html` directly in any modern browser (Chrome, Edge, Firefox) — no web server or build step is required.
-- Use the **SAR Crossfade Slider** at the bottom to compare **23 April 2020** vs. **5 May 2020** Sentinel-1A backscatter.
-- Click **▶ 60s Demo Tour** for the guided 60-second Stage 2 live demonstration path, or click any ranked site (`FL-001..FL-012`) to fly in 3D.
+Open `docs/index.html` directly in any modern browser (Chrome, Edge, Firefox) — no web server or build step is required.
+- Use **Before (23 Apr) / After (5 May) / Split** to compare Sentinel-1A backscatter.
+- Click any ranked site (`FL-001..FL-012`) to zoom to it; open the **3D Rescue Simulation** tab for the WebGL 3D view.
+- Live version (GitHub Pages): **https://turonxoja.github.io/FloodGuard/** (3D view: https://turonxoja.github.io/FloodGuard/sim3d.html).
 
 ### Step 3: Reproduce All `outputs/` Files Locally
 - **Option A — Fast Zero-Dependency Node.js Pipeline (Node.js ≥ 22.5):**
   ```bash
   node scripts/run_analysis.js
   ```
-  Recomputes all SAR filtering, `EPSG:32642` area/road clipping, 36-point validation, `outputs/*` deliverables, and `dashboard/data.js` in ~4 seconds.
+  Recomputes all SAR filtering, `EPSG:32642` area/road clipping, the 10-point development check, threshold sensitivity, the 36-point validation, `outputs/*` deliverables, and `docs/data.js` in ~4 seconds. **This script is the reference implementation:** all numbers in this README come from it.
 - **Option B — Python / QGIS Notebook Workflow:**
   ```bash
   pip install -r requirements.txt
   jupyter notebook notebooks/sardoba_flood_analysis.ipynb
   ```
-  All `.gpkg` and `.tif` layers in `outputs/` can also be dragged directly into **QGIS** (`EPSG:32642`).
+  The notebook repeats the same detection rule in rasterio/geopandas and reproduces the same four metrics and 36-point counts. It does not regenerate the priority list (it keeps the Node.js `priority_locations.csv`), and its `validation_results.csv` has no `notes` column. All `.gpkg` and `.tif` layers in `outputs/` can also be dragged directly into **QGIS** (`EPSG:32642`).
 
 ---
 
 ## 8. AI Transparency & Independent Technical Contribution
 
 In accordance with Uzspace Hackathon AI Transparency guidelines:
-- **AI-Assisted Components:** AI coding assistance (Google Antigravity) was used to scaffold the pure-Node GeoTIFF/GeoPackage processing script (`scripts/run_analysis.js`), the MapLibre GL JS 3D dashboard interface (`dashboard/index.html`), and documentation formatting.
+- **AI-Assisted Components:** AI coding assistance (Google Antigravity) was used to scaffold the pure-Node GeoTIFF/GeoPackage processing script (`scripts/run_analysis.js`), the Canvas-based web dashboard interface (`docs/index.html`), and documentation formatting. Claude Code (Anthropic) was used to write the WebGL shaders and UI of the 3D rescue simulation (`docs/sim3d.html`) and the Blender 4.0 scene builder (`blender_sim/build_blender_scene.py`).
+- **Outside-AOI context terrain:** In the 3D views, the landscape outside the dashed 87,612.54 ha AOI boundary is procedurally generated illustrative context, not analysed data. All analysis stays inside the AOI.
+- **Per-member breakdown:** see [TEAM_CONTRIBUTIONS.md](TEAM_CONTRIBUTIONS.md) for who did what, where AI was used, and Q&A preparation.
 - **Team Engineering, Analytical Decisions & Verification:** Problem framing, selection of the Sardoba 3D operational inspection concept, strict adherence to the development/validation split (`10` dev points vs. `36` validation points), dual-polarization backscatter threshold verification against wet-irrigation false positives, prioritization of `A373a` / `D045` drivable corridors and settlement edges, and presentation/demo validation were reviewed and directed by the team.
 
 ### Data Attribution & Licenses

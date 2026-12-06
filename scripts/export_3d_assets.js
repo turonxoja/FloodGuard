@@ -2,7 +2,7 @@
  * Exports rescuer-focused 3D simulation assets:
  *  - True hydrological Dijkstra flow arrival map from Sardoba breach (not a circle!)
  *  - Water depth proxy map from post-event SAR backscatter
- *  - Full drivable road network split into SAFE/OPEN routes (green) vs FLOODED/BLOCKED segments (red)
+ *  - Full drivable road network split into segments outside the mapped flood (green) vs potentially exposed segments inside it (red)
  *  - Satellite-detected buildings (Class 50) & trees (Class 10)
  */
 
@@ -360,9 +360,9 @@ writePng(path.join(TEX_DIR, 'flood_depth.png'), TW, TH, 1, depthTex);
 writePng(path.join(TEX_DIR, 'exposed_cropland_mask.png'), TW, TH, 1, cropMask);
 
 // ============================================================================
-// 4. Full Road Network Split into SAFE/OPEN Routes vs FLOODED/BLOCKED Segments!
+// 4. Full road network split into outside-flood vs potentially exposed segments
 // ============================================================================
-console.log('4. Splitting full drivable road network into Safe Open Routes vs Flooded Segments...');
+console.log('4. Splitting drivable road network into outside-flood vs potentially exposed segments...');
 const SCENE_W = (W * dx) / 1000.0;
 const SCENE_H = (H * dy) / 1000.0;
 const HEIGHT_SCALE = 1.35;
@@ -489,7 +489,7 @@ for (let r = 4; r < H - tStep; r += tStep) {
 }
 
 const dashData = JSON.parse(
-  fs.readFileSync(path.join(ROOT, 'dashboard', 'data.js'), 'utf8').replace(/^[\s\S]*?window\.FLOODGUARD_DATA\s*=\s*/, '').replace(/;\s*$/, '')
+  fs.readFileSync(path.join(ROOT, 'docs', 'data.js'), 'utf8').replace(/^[\s\S]*?window\.FLOODGUARD_DATA\s*=\s*/, '').replace(/;\s*$/, '')
 );
 const [lonMin, latMax] = dashData.rasterBounds[0];
 const [lonMax, latMin] = dashData.rasterBounds[2];
@@ -515,7 +515,7 @@ const prio3d = dashData.priorityLocations.map(p => {
 const [bx, by, bz] = pixelToScene(1210, H - 25);
 const breachPoint = { x: +bx.toFixed(3), y: +by.toFixed(3), z: +bz.toFixed(3) };
 
-console.log(`   Safe road segments: ${safeRoads.length}, Flooded road segments: ${exposedRoads.length}, Buildings: ${buildings.length}, Trees: ${trees.length}`);
+console.log(`   Outside-flood road segments: ${safeRoads.length}, Potentially exposed road segments: ${exposedRoads.length}, Buildings: ${buildings.length}, Trees: ${trees.length}`);
 
 const simBundle = {
   sceneWidthKm: SCENE_W,
@@ -534,8 +534,8 @@ const simBundle = {
 
 fs.writeFileSync(path.join(OUT_SIM, 'scene_instances.json'), JSON.stringify(simBundle));
 fs.writeFileSync(
-  path.join(ROOT, 'dashboard', 'sim3d_data.js'),
-  '// Rescuer-grade 3D terrain, hydrological flow, safe/blocked roads & settlement data\nwindow.FLOODGUARD_3D = ' + JSON.stringify({
+  path.join(ROOT, 'docs', 'sim3d_data.js'),
+  '// 3D terrain, illustrative flow, outside-flood / potentially exposed roads & settlement data\nwindow.FLOODGUARD_3D = ' + JSON.stringify({
     ...simBundle,
     textures: {
       albedo: 'data:image/png;base64,' + fs.readFileSync(path.join(TEX_DIR, 'terrain_albedo.png')).toString('base64'),

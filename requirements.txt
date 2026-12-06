@@ -6,3 +6,5 @@ geopandas>=0.14.0
 shapely>=2.0.0
 matplotlib>=3.7.0
 jupyter>=1.0.0
+folium>=0.14.0
+gdown>=4.7.0  # only used to auto-download the data pack in Colab

@@ -20,3 +20,9 @@ blender_sim/textures/
 blender_sim/scene_instances.json
 .DS_Store
 Thumbs.db
+
+# Local Claude/preview config
+.claude/
+
+# Internal team Q&A preparation (not published)
+team_prep/

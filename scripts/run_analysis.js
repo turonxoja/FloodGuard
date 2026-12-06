@@ -3,7 +3,7 @@
  * Uzspace Hackathon — Challenge 1: Flood Impact Analysis
  *
  * Computes all metrics strictly inside 01_aoi/pilot_boundary.gpkg in EPSG:32642 (UTM Zone 42N),
- * exports all 7 required deliverables in outputs/, and updates dashboard/data.js + PNG overlays.
+ * exports all 7 required deliverables in outputs/, and updates docs/data.js + PNG overlays.
  *
  * Zero external npm packages required (uses built-in Node.js fs, zlib, node:sqlite).
  */
@@ -27,7 +27,7 @@ if (!PACK_DIR) {
 }
 
 const OUT_DIR = path.join(ROOT, 'outputs');
-const DASH_DIR = path.join(ROOT, 'dashboard');
+const DASH_DIR = path.join(ROOT, 'docs');
 const ASSET_DIR = path.join(DASH_DIR, 'assets');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.mkdirSync(ASSET_DIR, { recursive: true });
@@ -1062,6 +1062,95 @@ fs.writeFileSync(
 );
 
 // ============================================================================
+// 5b. Development-set check (10 dev points = the ONLY points used for tuning)
+//     + threshold sensitivity (dev points and total area only; validation set NOT used)
+// ============================================================================
+console.log('5b. Development-set check & threshold sensitivity (dev_examples.gpkg only)...');
+function readGpkgPointUtm(geomBlob) {
+  const b = Buffer.from(geomBlob);
+  const off = 8 + [0, 32, 48, 48, 64][(b[3] >> 1) & 7];
+  const le = b[off] === 1;
+  return [le ? b.readDoubleLE(off + 5) : b.readDoubleBE(off + 5), le ? b.readDoubleLE(off + 13) : b.readDoubleBE(off + 13)];
+}
+const devDb = new DatabaseSync(path.join(PACK_DIR, '05_validation', 'dev_examples.gpkg'), { readOnly: true });
+const devRows = devDb.prepare('SELECT * FROM dev_examples ORDER BY point_id').all();
+devDb.close();
+const devIdx = devRows.map(r => {
+  const [ux, uy] = readGpkgPointUtm(r.geom);
+  const col = Math.min(W - 1, Math.max(0, Math.floor((ux - x0) / dx)));
+  const row = Math.min(H - 1, Math.max(0, Math.floor((y0 - uy) / dy)));
+  return row * W + col;
+});
+
+function detectFlood(p) {
+  const m = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if (perm.data[i] === 1) continue;
+    if (preVVs[i] < -900 || postVVs[i] < -900) continue;
+    if (preVVs[i] <= -16.5 && preVHs[i] <= -22.5) continue;
+    const dVV = postVVs[i] - preVVs[i];
+    const dVH = postVHs[i] - preVHs[i];
+    if ((dVV <= p.dVV && postVVs[i] <= p.postVV && (dVH <= -2.0 || postVHs[i] <= -21.0)) ||
+        (dVH <= -3.5 && postVHs[i] <= -21.5 && postVVs[i] <= -15.0 && dVV <= -1.5)) m[i] = 1;
+  }
+  return cleanMaskConnectedComponents(m, perm.data, W, H, p.minPatch, 8).mask;
+}
+function devScore(mask) {
+  let correct = 0, scored = 0;
+  devRows.forEach((r, k) => {
+    if (r.label === 'uncertain') return;
+    scored++;
+    if ((mask[devIdx[k]] === 1) === (r.label === 'flooded')) correct++;
+  });
+  return { correct, scored };
+}
+
+// Per-point dev results for the chosen parameters
+fs.writeFileSync(
+  path.join(OUT_DIR, 'dev_examples_results.csv'),
+  [
+    'point_id,label,model_output,result,delta_vv_db,post_vv_db,delta_vh_db,post_vh_db',
+    ...devRows.map((r, k) => {
+      const i = devIdx[k];
+      const pred = newFlood[i] === 1 ? 'flooded' : 'non_flooded';
+      const result = r.label === 'uncertain' ? 'uncertain_reference' : (pred === r.label ? 'correct' : 'incorrect');
+      return [r.point_id, r.label, pred, result,
+        (postVVs[i] - preVVs[i]).toFixed(2), postVVs[i].toFixed(2),
+        (postVHs[i] - preVHs[i]).toFixed(2), postVHs[i].toFixed(2)].join(',');
+    })
+  ].join('\n') + '\n'
+);
+
+// One-at-a-time sensitivity of the main thresholds (validation points never consulted)
+const baseParams = { dVV: -2.5, postVV: -14.2, minPatch: 25 };
+const variants = [
+  ['chosen', {}],
+  ['dVV_-2.0', { dVV: -2.0 }], ['dVV_-3.0', { dVV: -3.0 }],
+  ['postVV_-13.7', { postVV: -13.7 }], ['postVV_-14.7', { postVV: -14.7 }],
+  ['minPatch_10px', { minPatch: 10 }], ['minPatch_50px', { minPatch: 50 }]
+];
+const sensRows = [];
+for (const [name, ov] of variants) {
+  const p = { ...baseParams, ...ov };
+  const mask = name === 'chosen' ? newFlood : detectFlood(p);
+  let px = 0;
+  for (let i = 0; i < N; i++) if (mask[i] === 1) px++;
+  const s = devScore(mask);
+  sensRows.push([name, p.dVV, p.postVV, p.minPatch, (px * 0.01).toFixed(2),
+    (((px - floodPx) / floodPx) * 100).toFixed(1), `${s.correct}/${s.scored}`].join(','));
+}
+fs.writeFileSync(
+  path.join(OUT_DIR, 'threshold_sensitivity.csv'),
+  ['variant,dvv_threshold_db,post_vv_threshold_db,min_patch_px,new_flood_ha,change_vs_chosen_pct,dev_correct'].concat(sensRows).join('\n') + '\n'
+);
+const devChosen = devScore(newFlood);
+console.log(`   Dev points correct (chosen params): ${devChosen.correct}/${devChosen.scored} (+1 uncertain reference)`);
+
+// Data context: NoData coverage inside the AOI grid
+const nodataCount = arr => { let c = 0; for (let i = 0; i < N; i++) if (arr[i] < -900) c++; return c; };
+console.log(`   NoData pixels in AOI grid: preVV=${nodataCount(preVV.data)}, postVV=${nodataCount(postVV.data)}, preVH=${nodataCount(preVH.data)}, postVH=${nodataCount(postVH.data)} of ${N}`);
+
+// ============================================================================
 // 6. Generate Top 12 Priority Inspection Locations (CSV + GeoJSON)
 // ============================================================================
 console.log('6. Selecting Top 12 ranked priority inspection locations...');
@@ -1401,4 +1490,4 @@ fs.writeFileSync(
   '// Auto-generated by scripts/run_analysis.js from official Sardoba Local Data Pack\nwindow.FLOODGUARD_DATA = ' + JSON.stringify(dashboardData, null, 2) + ';\n'
 );
 
-console.log('\nDONE! All outputs written to outputs/ and dashboard/data.js updated.');
+console.log('\nDONE! All outputs written to outputs/ and docs/data.js updated.');

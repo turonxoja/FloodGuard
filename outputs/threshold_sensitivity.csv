@@ -1,0 +1,8 @@
+variant,dvv_threshold_db,post_vv_threshold_db,min_patch_px,new_flood_ha,change_vs_chosen_pct,dev_correct
+chosen,-2.5,-14.2,25,11537.66,0.0,8/9
+dVV_-2.0,-2,-14.2,25,11668.34,1.1,8/9
+dVV_-3.0,-3,-14.2,25,11353.04,-1.6,8/9
+postVV_-13.7,-2.5,-13.7,25,11854.59,2.7,8/9
+postVV_-14.7,-2.5,-14.7,25,11166.68,-3.2,8/9
+minPatch_10px,-2.5,-14.2,10,11617.41,0.7,8/9
+minPatch_50px,-2.5,-14.2,50,11457.60,-0.7,8/9
